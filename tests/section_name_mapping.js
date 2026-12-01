@@ -55,11 +55,14 @@ const ui = {
 };
 const source = fs.readFileSync(path.join(__dirname,
 	'../htdocs/luci-static/resources/homeproxy_plus.js'), 'utf8');
-const hp = new Function('baseclass', 'dom', 'form', 'uci', 'ui', 'E', '_', source)(
+const rpc = {
+	declare: () => () => Promise.resolve({})
+};
+const hp = new Function('baseclass', 'dom', 'form', 'rpc', 'uci', 'ui', 'E', '_', source)(
 	{ extend: (value) => value },
 	{ findClassInstance: (node) => node.map },
 	{ DynamicList: { extend: (value) => value } },
-	uci, ui, element, (value) => value
+	rpc, uci, ui, element, (value) => value
 );
 
 function createSection(type, readonly = false, previousMap = null) {

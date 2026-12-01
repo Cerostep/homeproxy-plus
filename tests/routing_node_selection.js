@@ -25,10 +25,14 @@ const uci = {
 	}
 };
 const helperSource = fs.readFileSync(path.join(root, 'homeproxy_plus.js'), 'utf8');
-const hp = new Function('baseclass', 'form', 'uci', '_', helperSource)(
+const rpc = {
+	declare: () => () => Promise.resolve({})
+};
+
+const hp = new Function('baseclass', 'form', 'rpc', 'uci', '_', helperSource)(
 	{ extend: (value) => value },
 	{ DynamicList: { extend: (value) => value } },
-	uci, (value) => value
+	rpc, uci, (value) => value
 );
 const section = {
 	option() {

@@ -39,7 +39,7 @@ grep -q "from '../lib/singbox_compat.uc'" \
 	"$ROOT/root/etc/homeproxy_plus/scripts/homeproxy_plus.uc"
 grep -q 'getSingBoxFeatures();' \
 	"$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
-grep -q "option mixed_port '5430'" "$ROOT/root/etc/config/homeproxy_plus"
+grep -q "option mixed_port '5330'" "$ROOT/root/etc/config/homeproxy_plus"
 grep -q "option tun_name 'singtunp0'" "$ROOT/root/etc/config/homeproxy_plus"
 grep -q "option table_mark '103'" "$ROOT/root/etc/config/homeproxy_plus"
 test ! -e "$ROOT/root/etc/config/homeproxy"

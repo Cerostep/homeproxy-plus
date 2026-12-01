@@ -10,6 +10,7 @@
 'require dom';
 'require form';
 'require fs';
+'require poll';
 'require rpc';
 'require uci';
 'require ui';
@@ -21,7 +22,68 @@ function sectionIdForName(name) {
 		: name;
 }
 
+const callServiceList = rpc.declare({
+	object: 'service',
+	method: 'list',
+	params: ['name'],
+	expect: { '': {} }
+});
+
 return baseclass.extend({
+	getServiceStatus() {
+		return L.resolveDefault(callServiceList('homeproxy_plus'), {}).then((res) => {
+			let instances = res?.homeproxy_plus?.instances;
+			return !!(instances?.['sing-box-c']?.running || instances?.['sing-box-s']?.running);
+		});
+	},
+
+	renderPageIntro(tabmenu) {
+		if (document.getElementById('homeproxy-plus-page-intro'))
+			return;
+
+		let intro = E('div', {
+			'class': 'cbi-section',
+			'id': 'homeproxy-plus-page-intro'
+		}, [
+			E('style', {}, `
+				.homeproxy-plus-title { display: flex; align-items: center; gap: 12px; }
+				.homeproxy-plus-title h2 { margin: 0; }
+				.homeproxy-plus-status { display: inline-flex; align-items: center; gap: .45rem; min-height: 1.75rem; padding: .2rem .65rem; border: 1px solid #dadce0; border-radius: 999px; font-size: .9rem; font-weight: 600; line-height: 1; background: #f1f3f4; color: #5f6368; }
+				.homeproxy-plus-status-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
+				.homeproxy-plus-status.running { border-color: #ceead6; background: #e6f4ea; color: #137333; }
+				.homeproxy-plus-status.running .homeproxy-plus-status-dot { background: #1e8e3e; animation: homeproxy-plus-pulse 1.8s ease-in-out infinite; }
+				.homeproxy-plus-status.stopped { border-color: #fad2cf; background: #fce8e6; color: #c5221f; }
+				.homeproxy-plus-status.stopped .homeproxy-plus-status-dot { background: #d93025; }
+				@keyframes homeproxy-plus-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(30, 142, 62, .35); } 50% { box-shadow: 0 0 0 .28rem rgba(30, 142, 62, 0); } }
+				@media (prefers-reduced-motion: reduce) { .homeproxy-plus-status.running .homeproxy-plus-status-dot { animation: none; } }
+			`),
+			E('div', { 'class': 'homeproxy-plus-title' }, [
+				E('h2', {}, _('HomeProxy-Plus')),
+				E('span', {
+					'class': 'homeproxy-plus-status',
+					'id': 'homeproxy-plus-service-status',
+					'role': 'status'
+				}, [
+					E('span', { 'class': 'homeproxy-plus-status-dot' }),
+					E('span', {}, _('Collecting data...'))
+				])
+			]),
+			E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))
+		]);
+
+		tabmenu.parentNode.insertBefore(intro, tabmenu);
+
+		poll.add(() => this.getServiceStatus().then((isRunning) => {
+			let status = document.getElementById('homeproxy-plus-service-status');
+			if (!status)
+				return;
+
+			status.classList.toggle('running', !!isRunning);
+			status.classList.toggle('stopped', !isRunning);
+			status.lastElementChild.textContent = isRunning ? _('Running') : _('Stopped');
+		}));
+	},
+
 	dns_strategy: {
 		'': _('Default'),
 		'prefer_ipv4': _('Prefer IPv4'),

@@ -50,6 +50,17 @@ if (github_token) {
 	uci.delete(uciconfig, uciinfra, 'github_token')
 }
 
+/* DNS redirection options are user configuration */
+const custom_dns_port = uci.get(uciconfig, uciinfra, 'custom_dns_port');
+if (isEmpty(uci.get(uciconfig, ucimain, 'custom_dns_port')))
+	uci.set(uciconfig, ucimain, 'custom_dns_port', isEmpty(custom_dns_port) ? '53' : custom_dns_port);
+uci.delete(uciconfig, uciinfra, 'custom_dns_port');
+
+const dns_redirect = uci.get(uciconfig, uciinfra, 'dns_redirect');
+if (isEmpty(uci.get(uciconfig, ucimain, 'dns_redirect')))
+	uci.set(uciconfig, ucimain, 'dns_redirect', isEmpty(dns_redirect) ? '1' : dns_redirect);
+uci.delete(uciconfig, uciinfra, 'dns_redirect');
+
 /* ntp_server was introduced */
 if (!uci.get(uciconfig, uciinfra, 'ntp_server'))
 	uci.set(uciconfig, uciinfra, 'ntp_server', 'nil');

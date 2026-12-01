@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Cerostep
+
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8"
 
@@ -424,6 +426,14 @@ msgstr ""
 msgid "DNS Settings"
 msgstr ""
 
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:881
+msgid "Enable DNS hijacking"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:886
+msgid "Custom DNS port"
+msgstr ""
+
 #: htdocs/luci-static/resources/view/homeproxy_plus/server.js:639
 msgid "DNS provider"
 msgstr ""
@@ -449,6 +459,18 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/status.js:136
 msgid "Debug"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:882
+msgid ""
+"Redirect LAN client DNS requests on port 53 to the local DNS port by default.<br />"
+"If a custom port is configured, requests will be redirected to that port instead."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:887
+msgid ""
+"Specify the local destination port for DNS redirection or forwarding.<br />"
+"Defaults to 53 if left empty."
 msgstr ""
 
 #: htdocs/luci-static/resources/homeproxy_plus.js:17
@@ -1566,6 +1588,10 @@ msgstr ""
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/client.js
 msgid "Active"
+msgstr ""
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Running"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/node.js:1395

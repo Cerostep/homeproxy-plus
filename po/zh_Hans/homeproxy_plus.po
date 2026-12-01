@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Cerostep
+
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1595,6 +1597,10 @@ msgstr "未运行"
 msgid "Active"
 msgstr "活跃"
 
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Running"
+msgstr "运行中"
+
 #: htdocs/luci-static/resources/view/homeproxy_plus/node.js:1395
 msgid "NOTE: Save current settings before updating subscriptions."
 msgstr "注意：更新订阅前先保存当前配置。"
@@ -2214,7 +2220,7 @@ msgstr "服务状态"
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/client.js
 msgid "Stopped"
-msgstr "停止"
+msgstr "未运行"
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/client.js:1166
 msgid "Set domain strategy for this query."
@@ -3211,3 +3217,27 @@ msgstr "有效端口值"
 #: htdocs/luci-static/resources/homeproxy_plus.js:328
 msgid "valid uuid"
 msgstr "有效 uuid"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:881
+msgid "Enable DNS hijacking"
+msgstr "启用 DNS 劫持"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:886
+msgid "Custom DNS port"
+msgstr "自定义 DNS 端口"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:882
+msgid ""
+"Redirect LAN client DNS requests on port 53 to the local DNS port by default.<br />"
+"If a custom port is configured, requests will be redirected to that port instead."
+msgstr ""
+"默认将局域网客户端发往 53 端口的 DNS 请求强制重定向至本地 DNS 端口。<br />"
+"若配置了自定义端口，则会重定向至该指定端口。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:887
+msgid ""
+"Specify the local destination port for DNS redirection or forwarding.<br />"
+"Defaults to 53 if left empty."
+msgstr ""
+"指定本地 DNS 重定向或转发的目标端口。<br />"
+"留空则默认使用 53 端口。"

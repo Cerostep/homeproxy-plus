@@ -1308,15 +1308,7 @@ return view.extend({
 		if (!tabmenu)
 			throw new Error(_('Unable to find the LuCI page tab menu.'));
 
-		if (!document.getElementById('homeproxy-plus-page-intro')) {
-			tabmenu.parentNode.insertBefore(E('div', {
-				class: 'cbi-section',
-				id: 'homeproxy-plus-page-intro'
-			}, [
-				E('h2', {}, _('HomeProxy-Plus')),
-				E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))
-			]), tabmenu);
-		}
+		hp.renderPageIntro(tabmenu);
 
 		/* Cache subscription information, it will be called multiple times */
 		let subinfo = [];

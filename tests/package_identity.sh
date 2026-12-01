@@ -218,50 +218,35 @@ grep -q 'Unknown sing-box build tags are disabled: %s.' \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
 grep -q "m = new form.Map('homeproxy_plus');" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "id: 'homeproxy-plus-page-intro'" \
+grep -q 'hp.renderPageIntro(tabmenu)' \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "tabmenu.parentNode.insertBefore" \
+grep -q "'id': 'homeproxy-plus-service-status'" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "poll.add(() => this.getServiceStatus()" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "_('Running') : _('Stopped')" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "form.Flag, 'dns_redirect'" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "E('h2', {}, _('HomeProxy-Plus'))" \
+grep -q "form.Value, 'custom_dns_port'" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-if grep -q "id: 'status_bar'" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"; then
-	echo "Client service status must not render in the page header area" >&2
-	exit 1
-fi
-grep -q "ss.option(form.DummyValue, '_service_status', _('Service Status'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "so.renderWidget = function(section_id)" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "status.textContent = renderStatus(res)" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "status.style.color = res ? 'green' : 'red'" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "style: 'color:red'" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-if grep -q "so.textvalue" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"; then
-	echo "Client service status must not use DummyValue textvalue for DOM nodes" >&2
-	exit 1
-fi
-grep -q "_('Active')" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "_('Stopped')" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-default_outbound_dns_line=$(grep -n "so = ss.option(form.ListValue, 'default_outbound_dns'," \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js" | cut -d: -f1)
-service_status_line=$(grep -n "so = ss.option(form.DummyValue, '_service_status'," \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js" | cut -d: -f1)
-if [ "$default_outbound_dns_line" -ge "$service_status_line" ]; then
-	echo "Client service status must render below Default outbound DNS" >&2
-	exit 1
-fi
+! grep -A4 "custom_dns_port" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js" |
+	grep -q "depends('routing_mode'"
+grep -q "uci.get(cfgname, 'config', 'dns_redirect')" \
+	"$ROOT/root/etc/homeproxy_plus/scripts/firewall_post.ut"
+grep -q "uci.get(cfgname, 'config', 'custom_dns_port')" \
+	"$ROOT/root/etc/homeproxy_plus/scripts/firewall_post.ut"
+grep -q "option custom_dns_port '53'" \
+	"$ROOT/root/etc/config/homeproxy_plus"
+grep -q "option dns_redirect '1'" \
+	"$ROOT/root/etc/config/homeproxy_plus"
+grep -q "uci.delete(uciconfig, uciinfra, 'custom_dns_port')" \
+	"$ROOT/root/etc/homeproxy_plus/scripts/migrate_config.uc"
+grep -q "uci.delete(uciconfig, uciinfra, 'dns_redirect')" \
+	"$ROOT/root/etc/homeproxy_plus/scripts/migrate_config.uc"
 grep -q "m = new form.Map('homeproxy_plus');" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "id: 'homeproxy-plus-page-intro'" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "tabmenu.parentNode.insertBefore" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "E('h2', {}, _('HomeProxy-Plus'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))" \
+grep -q 'hp.renderPageIntro(tabmenu)' \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
 if grep -q "m.section(form.NamedSection, 'server', 'homeproxy_plus'" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"; then
@@ -300,13 +285,7 @@ if [ "$server_name_line" -ge "$server_status_line" ]; then
 	exit 1
 fi
 for view in node status; do
-	grep -q "id: 'homeproxy-plus-page-intro'" \
-		"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/$view.js"
-	grep -q "tabmenu.parentNode.insertBefore" \
-		"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/$view.js"
-	grep -q "E('h2', {}, _('HomeProxy-Plus'))" \
-		"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/$view.js"
-	grep -q "E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))" \
+	grep -q 'hp.renderPageIntro(tabmenu)' \
 		"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/$view.js"
 done
 grep -q "m = new form.Map('homeproxy_plus');" \

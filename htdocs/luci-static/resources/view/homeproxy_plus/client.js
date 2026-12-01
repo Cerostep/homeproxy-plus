@@ -8,7 +8,6 @@
 'use strict';
 'require form';
 'require network';
-'require poll';
 'require rpc';
 'require uci';
 'require validation';
@@ -17,13 +16,6 @@
 'require homeproxy_plus as hp';
 'require tools.firewall as fwtool';
 'require tools.widgets as widgets';
-
-const callServiceList = rpc.declare({
-	object: 'service',
-	method: 'list',
-	params: ['name'],
-	expect: { '': {} }
-});
 
 const callReadDomainList = rpc.declare({
 	object: 'luci.homeproxy_plus',
@@ -47,20 +39,6 @@ function readDomainList(type) {
 
 		return (res && res.content) ? res.content : "";
 	});
-}
-
-function getServiceStatus() {
-	return L.resolveDefault(callServiceList('homeproxy_plus'), {}).then((res) => {
-		let isRunning = false;
-		try {
-			isRunning = res['homeproxy_plus']['instances']['sing-box-c']['running'];
-		} catch (e) { }
-		return isRunning;
-	});
-}
-
-function renderStatus(isRunning) {
-	return isRunning ? _('Active') : _('Stopped');
 }
 
 function renderFeatureWarnings(features) {
@@ -107,18 +85,15 @@ return view.extend({
 		if (!tabmenu)
 			throw new Error(_('Unable to find the LuCI page tab menu.'));
 
-		if (!document.getElementById('homeproxy-plus-page-intro')) {
-			tabmenu.parentNode.insertBefore(E('div', {
-				class: 'cbi-section',
-				id: 'homeproxy-plus-page-intro'
-			}, [
-				E('h2', {}, _('HomeProxy-Plus')),
-				E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))
-			]), tabmenu);
-		}
+		hp.renderPageIntro(tabmenu);
 
 		let features = data[1],
 		    hosts = data[2]?.hosts || {};
+		let featureWarnings = renderFeatureWarnings(features);
+		if (featureWarnings.length) {
+			let intro = document.getElementById('homeproxy-plus-page-intro');
+			intro.appendChild(E('div', { 'id': 'homeproxy-plus-feature-warnings' }, featureWarnings));
+		}
 
 		/* Cache all configured proxy nodes, they will be called multiple times */
 		let proxy_nodes = {}, missing_nodes = {};
@@ -422,28 +397,6 @@ return view.extend({
 		so.default = 'default-dns';
 		so.rmempty = false;
 
-		so = ss.option(form.DummyValue, '_service_status', _('Service Status'));
-		so.cfgvalue = function() {
-			return _('Collecting data...');
-		};
-		so.renderWidget = function(section_id) {
-			return E('div', {}, [
-				E('span', {
-					id: 'service_status',
-					style: 'color:red'
-				}, this.cfgvalue(section_id)),
-				...renderFeatureWarnings(features)
-			]);
-		};
-		poll.add(function () {
-			return L.resolveDefault(getServiceStatus()).then((res) => {
-				let status = document.getElementById('service_status');
-				if (status) {
-					status.textContent = renderStatus(res);
-					status.style.color = res ? 'green' : 'red';
-				}
-			});
-		});
 		/* Routing settings end */
 
 		/* Routing nodes start */
@@ -925,6 +878,20 @@ return view.extend({
 
 		/* DNS settings start */
 		s.tab('dns', _('DNS Settings'));
+		so = s.taboption('dns', form.Flag, 'dns_redirect', _('Enable DNS hijacking'),
+			_('Redirect LAN client DNS requests on port 53 to the local DNS port by default.<br />' +
+			  'If a custom port is configured, requests will be redirected to that port instead.'));
+		so.default = '1';
+		so.rmempty = false;
+
+		so = s.taboption('dns', form.Value, 'custom_dns_port', _('Custom DNS port'),
+			_('Specify the local destination port for DNS redirection or forwarding.<br />' +
+			  'Defaults to 53.'));
+		so.datatype = 'port';
+		so.default = '53';
+		so.placeholder = '53';
+		so.rmempty = false;
+
 		o = s.taboption('dns', form.SectionValue, '_dns', form.NamedSection, 'dns', 'homeproxy_plus');
 		o.depends('routing_mode', 'custom');
 

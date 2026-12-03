@@ -1,10 +1,10 @@
 #!/usr/bin/utpl -S
 
+{%-
 /* Copyright (C) 2026 Cerostep
  * Copyright (C) 2022-2025 ImmortalWrt.org
 */
 
-{%-
 import { readfile } from 'fs';
 import { cursor } from 'uci';
 import { isEmpty } from '/etc/homeproxy_plus/scripts/homeproxy_plus.uc';

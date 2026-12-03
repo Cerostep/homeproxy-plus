@@ -7,7 +7,6 @@
 
 'use strict';
 'require form';
-'require poll';
 'require rpc';
 'require uci';
 'require ui';
@@ -15,12 +14,6 @@
 
 'require homeproxy_plus as hp';
 'require tools.widgets as widgets';
-
-const callServerListenerStatus = rpc.declare({
-	object: 'luci.homeproxy_plus',
-	method: 'server_listener_status',
-	expect: { '': {} }
-});
 
 const CBIGenValue = form.Value.extend({
 	__name__: 'CBI.GenValue',
@@ -128,35 +121,10 @@ return view.extend({
 		o.rmempty = false;
 		o.modalonly = true;
 
-		o = s.option(form.DummyValue, '_server_status', _('Status'));
-		o.textvalue = function() {
-			return _('Collecting data...');
-		};
-
 		o = s.option(form.Flag, 'enabled', _('Enable'));
 		o.default = o.enabled;
 		o.rmempty = false;
 		o.editable = true;
-
-		poll.add(() => {
-			return callServerListenerStatus().then((res) => {
-				document.querySelectorAll('td[data-name="_server_status"]').forEach((status) => {
-					const sectionId = status.parentNode.getAttribute('data-section-id');
-					const server = res.servers?.[sectionId];
-
-					if (res.error || !server || server.error) {
-						status.textContent = _('Probe unavailable');
-						status.style.color = 'gray';
-						status.title = res.error || server?.error || _('No status returned for this server.');
-						return;
-					}
-
-					status.textContent = server.active ? _('Active') : _('Stopped');
-					status.style.color = server.active ? 'green' : 'red';
-					status.removeAttribute('title');
-				});
-			});
-		});
 
 		o = s.option(form.Flag, 'firewall', _('Firewall'),
 			_('Allow access from the Internet.'));

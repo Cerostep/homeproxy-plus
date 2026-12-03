@@ -183,6 +183,8 @@ const methods = {
 			const uci = cursor();
 			uci.load('homeproxy_plus');
 			let servers = {};
+			let active_server_count = 0;
+			let enabled_server_count = 0;
 
 			uci.foreach('homeproxy_plus', 'server', (section) => {
 				const id = section['.name'];
@@ -190,6 +192,7 @@ const methods = {
 					servers[id] = { active: false, enabled: false };
 					return;
 				}
+				enabled_server_count++;
 
 				const address = section.address || '::';
 				if (!validation('port', section.port) ||
@@ -227,10 +230,12 @@ const methods = {
 					}
 				}
 
+				if (active)
+					active_server_count++;
 				servers[id] = { active, enabled: true };
 			});
 
-			return { servers };
+			return { servers, active_server_count, enabled_server_count };
 		}
 	},
 

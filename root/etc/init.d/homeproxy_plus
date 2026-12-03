@@ -141,7 +141,7 @@ start_service() {
 	server_enabled="$HP_SERVER_ENABLED"
 
 	if [ "$outbound_node" = "nil" ] && [ "$server_enabled" = "0" ]; then
-		return 1
+		return 0
 	fi
 
 	mkdir -p "$RUN_DIR"
@@ -343,6 +343,8 @@ reload_service() {
 	server_enabled="$HP_SERVER_ENABLED"
 	if [ "$outbound_node" = "nil" ] && [ "$server_enabled" = "0" ]; then
 		stop
+		start
+		log "Service disabled; reload trigger retained."
 		return 0
 	fi
 

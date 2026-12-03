@@ -29,12 +29,63 @@ const callServiceList = rpc.declare({
 	expect: { '': {} }
 });
 
+const callServerListenerStatus = rpc.declare({
+	object: 'luci.homeproxy_plus',
+	method: 'server_listener_status',
+	expect: { '': {} }
+});
+
 return baseclass.extend({
 	getServiceStatus() {
-		return L.resolveDefault(callServiceList('homeproxy_plus'), {}).then((res) => {
-			let instances = res?.homeproxy_plus?.instances;
-			return !!(instances?.['sing-box-c']?.running || instances?.['sing-box-s']?.running);
+		let service = callServiceList('homeproxy_plus').then(
+			(res) => ({ result: res }),
+			(err) => ({ error: err?.message || String(err) })
+		);
+		let listeners = callServerListenerStatus().then(
+			(res) => ({ result: res }),
+			(err) => ({ error: err?.message || String(err) })
+		);
+
+		return Promise.all([service, listeners]).then(([serviceStatus, listenerStatus]) => {
+			let instances = serviceStatus.result?.homeproxy_plus?.instances;
+			let listenerResult = listenerStatus.result;
+
+			return {
+				client_running: serviceStatus.error ? null : !!instances?.['sing-box-c']?.running,
+				server_running: serviceStatus.error ? null : !!instances?.['sing-box-s']?.running,
+				active_server_count: listenerResult && !listenerResult.error &&
+					Number.isInteger(listenerResult.active_server_count)
+					? listenerResult.active_server_count
+					: null,
+				enabled_server_count: listenerResult && !listenerResult.error &&
+					Number.isInteger(listenerResult.enabled_server_count)
+					? listenerResult.enabled_server_count
+					: null,
+				service_error: serviceStatus.error || null,
+				server_error: listenerStatus.error || listenerResult?.error || null
+			};
 		});
+	},
+
+	updateTabStatus(tabmenu, role, text, state, title) {
+		let link = tabmenu.querySelector(`a[href*="/homeproxy_plus/${role}"]`);
+		if (!link)
+			return;
+
+		let badge = link.querySelector(`.homeproxy-plus-tab-status[data-role="${role}"]`);
+		if (!badge) {
+			badge = E('span', {
+				'class': 'homeproxy-plus-tab-status',
+				'data-role': role
+			});
+			link.appendChild(badge);
+		}
+
+		badge.textContent = text;
+		badge.classList.toggle('running', state === 'running');
+		badge.classList.toggle('disabled', state === 'disabled');
+		badge.classList.toggle('unavailable', state === 'unavailable');
+		badge.title = title || '';
 	},
 
 	renderPageIntro(tabmenu) {
@@ -48,39 +99,41 @@ return baseclass.extend({
 			E('style', {}, `
 				.homeproxy-plus-title { display: flex; align-items: center; gap: 12px; }
 				.homeproxy-plus-title h2 { margin: 0; }
-				.homeproxy-plus-status { display: inline-flex; align-items: center; gap: .45rem; min-height: 1.75rem; padding: .2rem .65rem; border: 1px solid #dadce0; border-radius: 999px; font-size: .9rem; font-weight: 600; line-height: 1; background: #f1f3f4; color: #5f6368; }
-				.homeproxy-plus-status-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: currentColor; }
-				.homeproxy-plus-status.running { border-color: #ceead6; background: #e6f4ea; color: #137333; }
-				.homeproxy-plus-status.running .homeproxy-plus-status-dot { background: #1e8e3e; animation: homeproxy-plus-pulse 1.8s ease-in-out infinite; }
-				.homeproxy-plus-status.stopped { border-color: #fad2cf; background: #fce8e6; color: #c5221f; }
-				.homeproxy-plus-status.stopped .homeproxy-plus-status-dot { background: #d93025; }
-				@keyframes homeproxy-plus-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(30, 142, 62, .35); } 50% { box-shadow: 0 0 0 .28rem rgba(30, 142, 62, 0); } }
-				@media (prefers-reduced-motion: reduce) { .homeproxy-plus-status.running .homeproxy-plus-status-dot { animation: none; } }
+				.homeproxy-plus-tab-status { display: inline-block; margin-left: 5px; padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.4; vertical-align: middle; white-space: nowrap; }
+				.homeproxy-plus-tab-status.running { background: #22c55e; color: #fff; }
+				.homeproxy-plus-tab-status.disabled, .homeproxy-plus-tab-status.unavailable { background: #e5e7eb; color: #4b5563; }
 			`),
 			E('div', { 'class': 'homeproxy-plus-title' }, [
-				E('h2', {}, _('HomeProxy-Plus')),
-				E('span', {
-					'class': 'homeproxy-plus-status',
-					'id': 'homeproxy-plus-service-status',
-					'role': 'status'
-				}, [
-					E('span', { 'class': 'homeproxy-plus-status-dot' }),
-					E('span', {}, _('Collecting data...'))
-				])
+				E('h2', {}, _('HomeProxy-Plus'))
 			]),
 			E('p', {}, _('A plus edition of HomeProxy for OpenWrt / ImmortalWrt, kept in step with verified stable sing-box releases.'))
 		]);
 
 		tabmenu.parentNode.insertBefore(intro, tabmenu);
 
-		poll.add(() => this.getServiceStatus().then((isRunning) => {
-			let status = document.getElementById('homeproxy-plus-service-status');
-			if (!status)
-				return;
+		poll.add(() => this.getServiceStatus().then((status) => {
+			if (status.client_running === null) {
+				this.updateTabStatus(tabmenu, 'client', _('Status unavailable'),
+					'unavailable', status.service_error);
+			} else if (status.client_running) {
+				this.updateTabStatus(tabmenu, 'client', _('Running'), 'running');
+			} else {
+				this.updateTabStatus(tabmenu, 'client', _('Disabled'), 'disabled');
+			}
 
-			status.classList.toggle('running', !!isRunning);
-			status.classList.toggle('stopped', !isRunning);
-			status.lastElementChild.textContent = isRunning ? _('Running') : _('Stopped');
+			if (status.server_running === null) {
+				this.updateTabStatus(tabmenu, 'server', _('Status unavailable'),
+					'unavailable', status.service_error);
+			} else if (!status.server_running) {
+				this.updateTabStatus(tabmenu, 'server', _('Disabled'), 'disabled');
+			} else if (status.server_error || status.active_server_count === null) {
+				this.updateTabStatus(tabmenu, 'server', _('Status unavailable'),
+					'unavailable', status.server_error);
+			} else {
+				this.updateTabStatus(tabmenu, 'server',
+					_('%d active').format(status.active_server_count),
+					status.active_server_count > 0 ? 'running' : 'disabled');
+			}
 		}));
 	},
 

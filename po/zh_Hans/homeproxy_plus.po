@@ -390,12 +390,6 @@ msgstr "CloudFlare 公共 DNS（1.1.1.1）"
 msgid "Cloudflare"
 msgstr "Cloudflare"
 
-#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:114
-#: htdocs/luci-static/resources/view/homeproxy_plus/server.js:142
-#: htdocs/luci-static/resources/view/homeproxy_plus/status.js:176
-msgid "Collecting data..."
-msgstr "正在收集数据中..."
-
 #: htdocs/luci-static/resources/view/homeproxy_plus/client.js:267
 msgid "Common ports only (bypass P2P traffic)"
 msgstr "仅常用端口（绕过 P2P 流量）"
@@ -1600,6 +1594,18 @@ msgstr "活跃"
 #: htdocs/luci-static/resources/homeproxy_plus.js
 msgid "Running"
 msgstr "运行中"
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Disabled"
+msgstr "已禁用"
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Status unavailable"
+msgstr "状态不可用"
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "%d active"
+msgstr "%d 个活跃"
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/node.js:1395
 msgid "NOTE: Save current settings before updating subscriptions."

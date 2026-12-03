@@ -62,11 +62,16 @@ grep -A8 '^  publish:$' "$ROOT/.github/workflows/build-ipk.yml" |
 	grep -q '^      contents: write$'
 grep -q 'node_tcping:' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q 'server_listener_status:' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
+grep -q 'let active_server_count = 0' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
+grep -q 'let enabled_server_count = 0' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
+grep -q 'active_server_count++' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
+grep -q 'enabled_server_count++;' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
+grep -q 'return { servers, active_server_count, enabled_server_count };' \
+	"$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q "popen('/bin/netstat -ln')" "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q "fields\\[5\\] !== 'LISTEN'" "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q "method: 'server_listener_status'" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "poll.add(() =>" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
 grep -q "listener.transport === transport" "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q "listener.address === address" "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 if grep -q 'transports\.every' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"; then
@@ -122,6 +127,11 @@ grep -q 'if \[ "$client_enabled" = "1" \] && ! mv -f "$client_staged" "$client_c
 grep -q 'if \[ "$server_enabled" = "1" \] && ! mv -f "$server_staged" "$server_config"' \
 	"$ROOT/root/etc/init.d/homeproxy_plus"
 grep -q 'config_foreach _mark_enabled_server server' \
+	"$ROOT/root/etc/init.d/homeproxy_plus"
+grep -A4 'if \[ "$outbound_node" = "nil" \] && \[ "$server_enabled" = "0" \]; then' \
+	"$ROOT/root/etc/init.d/homeproxy_plus" |
+	grep -q 'start'
+grep -q 'Service disabled; reload trigger retained.' \
 	"$ROOT/root/etc/init.d/homeproxy_plus"
 if grep -q 'config_get_bool server_enabled "server" "enabled"' \
 	"$ROOT/root/etc/init.d/homeproxy_plus"; then
@@ -220,11 +230,23 @@ grep -q "m = new form.Map('homeproxy_plus');" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
 grep -q 'hp.renderPageIntro(tabmenu)' \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
-grep -q "'id': 'homeproxy-plus-service-status'" \
+! grep -q 'homeproxy-plus-service-status' \
 	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
-grep -q "poll.add(() => this.getServiceStatus()" \
+grep -q "client_running:" \
 	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
-grep -q "_('Running') : _('Stopped')" \
+grep -q "server_running:" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "active_server_count:" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q 'homeproxy-plus-tab-status' \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "updateTabStatus(tabmenu, 'client'" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "updateTabStatus(tabmenu, 'server'" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "poll.add(() => this.getServiceStatus().then" \
+	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
+grep -q "_('%d active').format(status.active_server_count)" \
 	"$ROOT/htdocs/luci-static/resources/homeproxy_plus.js"
 grep -q "form.Flag, 'dns_redirect'" \
 	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/client.js"
@@ -266,22 +288,9 @@ if [ "$server_enable_options" -ne 1 ]; then
 	echo "Per-server enable option must remain while the global option is removed" >&2
 	exit 1
 fi
-grep -q "s.option(form.DummyValue, '_server_status', _('Status'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "o.textvalue = function()" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "querySelectorAll('td\\[data-name=\"_server_status\"\\]')" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "status.textContent = server.active ? _('Active') : _('Stopped')" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-grep -q "status.style.color = server.active ? 'green' : 'red'" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"
-server_name_line=$(grep -n "o = s.option(form.Value, 'label', _('Label'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js" | cut -d: -f1)
-server_status_line=$(grep -n "o = s.option(form.DummyValue, '_server_status', _('Status'))" \
-	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js" | cut -d: -f1)
-if [ "$server_name_line" -ge "$server_status_line" ]; then
-	echo "Server status must render after the server name" >&2
+if grep -q "_server_status" \
+	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/server.js"; then
+	echo "Server status must be shown on the tab instead of in a row" >&2
 	exit 1
 fi
 for view in node status; do

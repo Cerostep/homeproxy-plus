@@ -383,12 +383,6 @@ msgstr ""
 msgid "Cloudflare"
 msgstr ""
 
-#: htdocs/luci-static/resources/view/homeproxy_plus/client.js:114
-#: htdocs/luci-static/resources/view/homeproxy_plus/server.js:142
-#: htdocs/luci-static/resources/view/homeproxy_plus/status.js:176
-msgid "Collecting data..."
-msgstr ""
-
 #: htdocs/luci-static/resources/view/homeproxy_plus/client.js:267
 msgid "Common ports only (bypass P2P traffic)"
 msgstr ""
@@ -1592,6 +1586,18 @@ msgstr ""
 
 #: htdocs/luci-static/resources/homeproxy_plus.js
 msgid "Running"
+msgstr ""
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Disabled"
+msgstr ""
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "Status unavailable"
+msgstr ""
+
+#: htdocs/luci-static/resources/homeproxy_plus.js
+msgid "%d active"
 msgstr ""
 
 #: htdocs/luci-static/resources/view/homeproxy_plus/node.js:1395

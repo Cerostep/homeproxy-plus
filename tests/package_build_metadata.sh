@@ -10,7 +10,7 @@ trap 'rm -rf "$TEST_DIR"' EXIT
 
 mkdir -p "$TEST_DIR/.github" "$TEST_DIR/htdocs" "$TEST_DIR/root" \
 	"$TEST_DIR/po/zh_Hans" "$TEST_DIR/bin"
-cp "$ROOT/.github/build-ipk.sh" "$ROOT/.github/package-version.sh" "$TEST_DIR/.github/"
+cp "$ROOT/.github/build.sh" "$ROOT/.github/package-version.sh" "$TEST_DIR/.github/"
 cp "$ROOT/version" "$TEST_DIR/version"
 base_version="$(cat "$TEST_DIR/version")"
 [[ "$base_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -22,6 +22,10 @@ cat > "$TEST_DIR/.github/fetch-sing-box.sh" <<'EOF'
 set -eu
 mkdir -p "$(dirname "$2")"
 printf 'fixture binary\n' > "$2"
+EOF
+cat > "$TEST_DIR/.github/update-geodata.sh" <<'EOF'
+#!/bin/sh
+printf 'update-geodata\n' >> "$FIXTURE_DIR/calls"
 EOF
 cat > "$TEST_DIR/bin/po2lmo" <<'EOF'
 #!/bin/sh
@@ -92,22 +96,23 @@ assert_ipk_metadata() {
 	grep -Fxq 'Description: HomeProxy-Plus proxy platform for OpenWrt' "$TEST_DIR/ipk-control"
 }
 
-bash "$TEST_DIR/.github/build-ipk.sh" ipk release x86_64 "v${base_version}-alpha.1"
+bash "$TEST_DIR/.github/build.sh" ipk release x86_64 "v${base_version}-alpha.1"
 ipk_file="$TEST_DIR/.github/luci-app-homeproxy-plus_${base_version}~alpha.1_x86_64.ipk"
 test -f "$ipk_file"
 assert_ipk_metadata
-bash "$TEST_DIR/.github/build-ipk.sh" apk release x86_64 "v${base_version}-alpha.1"
+bash "$TEST_DIR/.github/build.sh" apk release x86_64 "v${base_version}-alpha.1"
 test -f "$TEST_DIR/.github/luci-app-homeproxy-plus_${base_version}_alpha1_x86_64.apk"
 printf '%s\n' 'test-signing-key' > "$TEST_DIR/apk-signing-key.pem"
 APK_SIGN_KEY="$TEST_DIR/apk-signing-key.pem" \
 EXPECT_APK_SIGN_KEY="$TEST_DIR/apk-signing-key.pem" \
-	bash "$TEST_DIR/.github/build-ipk.sh" apk release x86_64 "v${base_version}-alpha.1"
-bash "$TEST_DIR/.github/build-ipk.sh" ipk snapshot x86_64
+	bash "$TEST_DIR/.github/build.sh" apk release x86_64 "v${base_version}-alpha.1"
+bash "$TEST_DIR/.github/build.sh" ipk snapshot x86_64
 ipk_file="$(compgen -G "$TEST_DIR/.github/luci-app-homeproxy-plus_*~abc1234_x86_64.ipk")"
 test -n "$ipk_file"
 assert_ipk_metadata
+test "$(grep -c '^update-geodata$' "$TEST_DIR/calls")" -eq 4
 
-if bash "$TEST_DIR/.github/build-ipk.sh" ipk release x86_64 v999999.0.0 2>/dev/null; then
+if bash "$TEST_DIR/.github/build.sh" ipk release x86_64 v999999.0.0 2>/dev/null; then
 	echo "Mismatched release tag was accepted." >&2
 	exit 1
 fi

@@ -171,11 +171,12 @@ This does not confirm external reachability or authentication.
 ## Build
 
 Build standalone packages with the tools used by the GitHub workflow (`curl`,
-`po2lmo`, and `ipkg-build` for IPK or `apk` for APK):
+`jq`, `po2lmo`, and `ipkg-build` for IPK or `apk` for APK). Resource updates
+use the public GitHub API and do not require authentication:
 
 ```sh
-bash .github/build-ipk.sh ipk snapshot x86_64
-bash .github/build-ipk.sh apk snapshot x86_64
+bash .github/build.sh ipk snapshot x86_64
+bash .github/build.sh apk snapshot x86_64
 ```
 
 Replace `x86_64` with the target package architecture. Output files are placed

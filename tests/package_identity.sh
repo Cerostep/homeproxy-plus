@@ -47,18 +47,18 @@ test ! -e "$ROOT/root/etc/init.d/homeproxy"
 test ! -e "$ROOT/root/etc/capabilities/homeproxy.json"
 grep -q '/usr/bin/curl --head.*--max-time 3' \
 	"$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
-grep -q 'Depends: libc, ca-bundle, curl,' "$ROOT/.github/build-ipk.sh"
-grep -q 'package_version_for_release_tag' "$ROOT/.github/build-ipk.sh"
-grep -q 'RELEASE_TAG=.*GITHUB_REF_NAME' "$ROOT/.github/build-ipk.sh"
-grep -q 'github.event.release.tag_name' "$ROOT/.github/workflows/build-ipk.yml"
-grep -q 'APK_SIGNING_KEY' "$ROOT/.github/workflows/build-ipk.yml"
-grep -q 'homeproxy-plus-apk.pem' "$ROOT/.github/workflows/build-ipk.yml"
-grep -q -- '--sign-key' "$ROOT/.github/build-ipk.sh"
-grep -A6 'name: Publishing APK files to GitHub Artifacts' "$ROOT/.github/workflows/build-ipk.yml" |
+grep -q 'Depends: libc, ca-bundle, curl,' "$ROOT/.github/build.sh"
+grep -q 'package_version_for_release_tag' "$ROOT/.github/build.sh"
+grep -q 'RELEASE_TAG=.*GITHUB_REF_NAME' "$ROOT/.github/build.sh"
+grep -q 'github.event.release.tag_name' "$ROOT/.github/workflows/build.yml"
+grep -q 'APK_SIGNING_KEY' "$ROOT/.github/workflows/build.yml"
+grep -q 'homeproxy-plus-apk.pem' "$ROOT/.github/workflows/build.yml"
+grep -q -- '--sign-key' "$ROOT/.github/build.sh"
+grep -A6 'name: Publishing APK files to GitHub Artifacts' "$ROOT/.github/workflows/build.yml" |
 	grep -q 'archive: true'
-grep -A6 'name: Publishing IPK files to GitHub Artifacts' "$ROOT/.github/workflows/build-ipk.yml" |
+grep -A6 'name: Publishing IPK files to GitHub Artifacts' "$ROOT/.github/workflows/build.yml" |
 	grep -q 'archive: true'
-grep -A8 '^  publish:$' "$ROOT/.github/workflows/build-ipk.yml" |
+grep -A8 '^  publish:$' "$ROOT/.github/workflows/build.yml" |
 	grep -q '^      contents: write$'
 grep -q 'node_tcping:' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q 'server_listener_status:' "$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
@@ -93,7 +93,7 @@ grep -q 'refreshNodeLatency(section_id, latency)' \
 
 if grep -R -n -E \
 	'(/etc/config/homeproxy([./"]|$)|/etc/homeproxy/|/var/run/homeproxy/|luci\.homeproxy([ "'\'']|$)|luci-app-homeproxy([ "'\'']|$))' \
-	"$ROOT/.github/build-ipk.sh" "$ROOT/root" "$ROOT/htdocs"; then
+	"$ROOT/.github/build.sh" "$ROOT/root" "$ROOT/htdocs"; then
 	echo "Found a runtime namespace that can collide with HomeProxy." >&2
 	exit 1
 fi
@@ -117,9 +117,9 @@ grep -q '^	subscription_update: {' \
 	"$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q "executeCommand('/usr/bin/sing-box', 'check'" \
 	"$ROOT/root/etc/homeproxy_plus/lib/config_validate.uc"
-grep -q 'PKG_NAME="luci-app-homeproxy-plus"' "$ROOT/.github/build-ipk.sh"
-grep -q 'sing-box=5566:sing-box=5566' "$ROOT/.github/build-ipk.sh"
-grep -q 'Require-User: sing-box=5566:sing-box=5566' "$ROOT/.github/build-ipk.sh"
+grep -q 'PKG_NAME="luci-app-homeproxy-plus"' "$ROOT/.github/build.sh"
+grep -q 'sing-box=5566:sing-box=5566' "$ROOT/.github/build.sh"
+grep -q 'Require-User: sing-box=5566:sing-box=5566' "$ROOT/.github/build.sh"
 grep -Eq 'aarch64_generic|i386_pentium4|x86_64' "$ROOT/.github/fetch-sing-box.sh"
 grep -q 'openwrt_x86_64.ipk' "$ROOT/.github/workflows/sing-box-compatibility.yml"
 grep -q 'if \[ "$client_enabled" = "1" \] && ! mv -f "$client_staged" "$client_config"' \

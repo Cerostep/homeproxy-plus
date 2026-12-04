@@ -5,6 +5,28 @@
 set -o errexit
 set -o pipefail
 
+usage() {
+	cat <<EOF
+Usage: $0 <apk|ipk> <release-type> <architecture> [release-tag]
+
+Build an OpenWrt package for one of:
+  aarch64_generic, i386_pentium4, x86_64
+
+release-type defaults to "snapshot"; use "release" with a release tag.
+
+Examples:
+  $0 ipk snapshot x86_64
+  $0 apk release x86_64 v1.0.0
+EOF
+}
+
+case "${1:-}" in
+	-h|--help|"")
+		usage
+		exit 0
+		;;
+esac
+
 PKG_MGR="${1:-apk}"
 RELEASE_TYPE="${2:-snapshot}"
 TARGET_ARCH="${3:?OpenWrt package architecture is required (aarch64_generic, i386_pentium4, or x86_64)}"
@@ -33,6 +55,8 @@ if [ "$RELEASE_TYPE" == "release" ]; then
 else
 	PKG_VERSION="$PKG_SOURCE_DATE_EPOCH~$(git rev-parse --short HEAD)"
 fi
+
+bash "$BASE_DIR/update-geodata.sh"
 
 TEMP_DIR="$(mktemp -d -p "$BASE_DIR")"
 trap 'rm -rf "$TEMP_DIR"' EXIT

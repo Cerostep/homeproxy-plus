@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Cerostep
 
-name: Build ipk for HomeProxy-Plus
+name: Build packages for HomeProxy-Plus
 
 on:
   push:
@@ -72,7 +72,7 @@ jobs:
         run: |
           sudo -E rm -rf /var/lib/man-db/auto-update
           sudo -E apt-get update -qq
-          sudo -E apt-get install -y build-essential curl fakeroot libssl-dev lua5.1 meson ninja-build
+          sudo -E apt-get install -y build-essential curl fakeroot jq libssl-dev lua5.1 meson ninja-build
 
           pushd apk-tools
           meson setup build \
@@ -102,12 +102,13 @@ jobs:
       - name: Build ipk file
         if: github.event_name != 'release'
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TARGET_ARCH: ${{ matrix.target_arch }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           pushd .github
-          fakeroot bash build-ipk.sh apk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
-          fakeroot bash build-ipk.sh ipk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
+          fakeroot bash build.sh apk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
+          fakeroot bash build.sh ipk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
           echo "APK_ASSET_NAME=$(find . -maxdepth 1 -name '*.apk' -printf '%f')" >> $GITHUB_ENV
           echo "IPK_ASSET_NAME=$(find . -maxdepth 1 -name '*.ipk' -printf '%f')" >> $GITHUB_ENV
           popd
@@ -132,12 +133,13 @@ jobs:
       - name: Build signed release packages
         if: github.event_name == 'release'
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TARGET_ARCH: ${{ matrix.target_arch }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           pushd .github
-          fakeroot bash build-ipk.sh apk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
-          fakeroot bash build-ipk.sh ipk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
+          fakeroot bash build.sh apk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
+          fakeroot bash build.sh ipk "${{ github.event_name }}" "$TARGET_ARCH" "$RELEASE_TAG"
           echo "APK_ASSET_NAME=$(find . -maxdepth 1 -name '*.apk' -printf '%f')" >> $GITHUB_ENV
           echo "IPK_ASSET_NAME=$(find . -maxdepth 1 -name '*.ipk' -printf '%f')" >> $GITHUB_ENV
           popd

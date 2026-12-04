@@ -8,24 +8,24 @@ on:
       - master
       - main
     paths:
-      - '.github/build-ipk.sh'
+      - '.github/build.sh'
       - '.github/package-version.sh'
       - '.github/create-ipk-feed-index.sh'
       - '.github/sign-ipk-feed.sh'
       - '.github/homeproxy-plus-feed.pub'
-      - '.github/workflows/build-ipk.yml'
+      - '.github/workflows/build.yml'
       - 'root/**'
       - 'htdocs/**'
       - 'tests/**'
       - '.github/workflows/test.yml'
   pull_request:
     paths:
-      - '.github/build-ipk.sh'
+      - '.github/build.sh'
       - '.github/package-version.sh'
       - '.github/create-ipk-feed-index.sh'
       - '.github/sign-ipk-feed.sh'
       - '.github/homeproxy-plus-feed.pub'
-      - '.github/workflows/build-ipk.yml'
+      - '.github/workflows/build.yml'
       - 'root/**'
       - 'htdocs/**'
       - 'tests/**'

@@ -29,16 +29,29 @@ package feeds.
 
 ### Install a release
 
-1. Open the [HomeProxy-Plus Releases](https://github.com/Cerostep/homeproxy-plus/releases)
-   page and download the latest release asset that matches both your device's
-   package architecture and package manager. OpenWrt 25.12 and newer use APK
-   packages (`.apk`); older `opkg`-based OpenWrt/ImmortalWrt releases use IPK
-   packages (`.ipk`).
+The latest stable release is **v0.1.6**. Open the
+[HomeProxy-Plus Releases](https://github.com/Cerostep/homeproxy-plus/releases/latest)
+page and download the asset for the package manager and architecture used by
+your device:
+
+| Device | Package |
+| --- | --- |
+| OpenWrt 25.12 or newer | `luci-app-homeproxy-plus_0.1.6_<architecture>.apk` |
+| OpenWrt/ImmortalWrt 24.10 and later using `opkg` | `luci-app-homeproxy-plus_0.1.6_<architecture>.ipk` |
+
+The supported architecture values are `aarch64_generic`, `i386_pentium4`, and
+`x86_64`.
+
+1. On the router, run `apk --print-arch` for APK systems or check the
+   architecture shown by **System > Software** on opkg systems.
 2. In LuCI, open **System > Software** and use its local package upload/install
-   function to install the downloaded package.
+   function to install the matching downloaded package. For verified
+   installation, use the signed APK procedure or signed opkg feed below rather
+   than installing an IPK file directly.
 3. If installation reports missing dependencies, update the device's package
-   lists and install from the configured OpenWrt/ImmortalWrt feeds. Do not
-   replace the bundled sing-box binary.
+   lists and retry the installation from the configured OpenWrt/ImmortalWrt
+   feeds. Do not install a separate sing-box package or replace the bundled
+   binary.
 4. Open **Services > HomeProxy-Plus**. The package can coexist with the
    original HomeProxy; keep the two applications' settings separate.
 
@@ -49,27 +62,30 @@ key. Download both the architecture-specific APK and the release's
 `homeproxy-plus-apk.pem` public key, then install the key:
 
 ```sh
+APK_VERSION='0.1.6'
 APK_ARCH="$(apk --print-arch)"
 APK_URL='https://github.com/Cerostep/homeproxy-plus/releases/latest/download'
-APK_FILE="luci-app-homeproxy-plus_<version>_${APK_ARCH}.apk"
+APK_FILE="luci-app-homeproxy-plus_${APK_VERSION}_${APK_ARCH}.apk"
 
 curl -fsSLo /etc/apk/keys/homeproxy-plus-apk.pem \
   "$APK_URL/homeproxy-plus-apk.pem"
+test "$(sha256sum /etc/apk/keys/homeproxy-plus-apk.pem | cut -d' ' -f1)" = \
+  '7c4dc851dce7bf5c44796e8b87067c48c4563b4f06800760b25ccb6a8fdcf2be'
 curl -fsSLo "/tmp/$APK_FILE" "$APK_URL/$APK_FILE"
-apk --no-network add "/tmp/$APK_FILE"
+
+apk --repositories-file /dev/null --no-network verify "/tmp/$APK_FILE"
+apk update
+apk add "/tmp/$APK_FILE"
 ```
 
-Replace `<version>` in `APK_FILE` with the version from the release asset
-filename. Verify the package explicitly before installation if desired:
+`apk verify` must report the package as `OK`. The final `apk add` command keeps
+network access enabled so apk can install dependencies from the device's
+configured OpenWrt repositories. Do not use `--allow-untrusted` for release
+packages.
 
-```sh
-apk --repositories-file /dev/null --no-network verify \
-  "/tmp/$APK_FILE"
-```
-
-Do not use `--allow-untrusted` for release packages. The matching public key
-is published separately so users can verify each signed APK without embedding
-the private key in packages or on GitHub Actions.
+When a new stable release is published, update `APK_VERSION` to the version in
+that release's asset filename. Only use this fixed key checksum while installing
+v0.1.6; check the latest release instructions if the signing key changes.
 
 #### Install from the signed opkg feed
 
@@ -79,7 +95,7 @@ the feed and install the package:
 
 ```sh
 curl -fsSLo /tmp/homeproxy-plus-feed.pub \
-  https://raw.githubusercontent.com/Cerostep/homeproxy-plus/master/.github/homeproxy-plus-feed.pub
+  https://github.com/Cerostep/homeproxy-plus/releases/latest/download/homeproxy-plus-feed.pub
 test "$(usign -F -p /tmp/homeproxy-plus-feed.pub)" = 'a776627ae8fe95d2'
 opkg-key add /tmp/homeproxy-plus-feed.pub
 grep -q '^src/gz homeproxy_plus ' /etc/opkg/customfeeds.conf ||

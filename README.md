@@ -83,6 +83,13 @@ network access enabled so apk can install dependencies from the device's
 configured OpenWrt repositories. Do not use `--allow-untrusted` for release
 packages.
 
+Normal `apk add --upgrade` or `apk add --force-reinstall` operations preserve
+the modified HomeProxy-Plus UCI file and user-managed `certs/`, `ruleset/`,
+`direct_list.txt`, and `proxy_list.txt` data. `apk del luci-app-homeproxy-plus`
+also preserves those files, while removing package-owned files and orphaned
+dependencies that are no longer required. Do not add `--purge` unless
+discarding the modified configuration is intended.
+
 When a new stable release is published, update `APK_VERSION` to the version in
 that release's asset filename. Only use this fixed key checksum while installing
 v0.1.6; check the latest release instructions if the signing key changes.
@@ -201,7 +208,7 @@ in `.github/`.
 The GitHub workflow builds architecture-specific IPK and APK artifacts for
 `aarch64_generic` (arm64 generic), `i386_pentium4` (32-bit x86), and `x86_64`.
 It downloads the pinned
-sing-box 1.14.4 OpenWrt package during the build, verifies its SHA-256 against
+sing-box 1.14.9 OpenWrt package during the build, verifies its SHA-256 against
 the upstream GitHub release digest, and bundles its binary. No sing-box
 download is performed on the device. Other runtime dependencies are resolved
 by the target OpenWrt/ImmortalWrt feed, including `curl` for the LuCI

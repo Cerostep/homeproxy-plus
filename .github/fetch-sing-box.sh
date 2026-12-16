@@ -9,13 +9,13 @@ OUTPUT="${2:?output path is required}"
 
 case "$OPENWRT_ARCH" in
 	aarch64_generic)
-		SHA256="e735580c1eaf3f7b0da9129e5d50eb16f2e3d58c648f28fc4f30e263c3126385"
+		SHA256="990f1ef93c921d78ca954851d264cd676194953c09a418ac32c18c686ea83a9a"
 		;;
 	i386_pentium4)
-		SHA256="edf5cdff3e0dfdc3fc1fd61b4a1efe215074e31e867717405ec17a9a5a92b19f"
+		SHA256="9f6c93cae42dd1ae18b867a2b6d6d9b94118b69848f179236d8d683d074c6c73"
 		;;
 	x86_64)
-		SHA256="f87a26cce8c1f86016eae8423311aeaee119b3222c2f7afc3db0c1c368ac5a36"
+		SHA256="9268ec99d25a02add457115f5e8817a8337d0217cca3d866a77170d07d3bfefb"
 		;;
 	*)
 		echo "Unsupported OpenWrt package architecture: $OPENWRT_ARCH (supported: aarch64_generic, i386_pentium4, x86_64)" >&2
@@ -23,7 +23,7 @@ case "$OPENWRT_ARCH" in
 		;;
 esac
 
-VERSION="1.14.4"
+VERSION="1.14.9"
 ARCHIVE_NAME="sing-box_${VERSION}_openwrt_${OPENWRT_ARCH}.ipk"
 ARCHIVE_URL="https://github.com/SagerNet/sing-box/releases/download/v${VERSION}/${ARCHIVE_NAME}"
 TEMP_DIR="$(mktemp -d)"

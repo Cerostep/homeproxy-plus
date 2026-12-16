@@ -1,9 +1,9 @@
 #!/bin/sh
 # Copyright (C) 2026 Cerostep
 #
-# Representative client configuration generation tests using isolated UCI
-# data and a temporary copy of the generator. Missing OpenWrt modules are
-# replaced with limited stand-ins when running on a development host.
+# Representative client and server configuration generation tests using
+# isolated UCI data and a temporary copy of the generators. Missing OpenWrt
+# modules are replaced with limited stand-ins on development hosts.
 
 set -eu
 
@@ -19,10 +19,12 @@ RUN_DIR="$TEST_DIR/run"
 UCI_DIR="$TEST_DIR/config"
 UCI_CONFIG="$UCI_DIR/homeproxy_plus"
 GENERATOR="$HP_DIR/scripts/generate_client.uc"
+SERVER_GENERATOR="$HP_DIR/scripts/generate_server.uc"
 RULESET_FILE="$RUN_DIR/test-matrix-ruleset.json"
 FAKE_MOD_DIR="$TEST_DIR/fake-modules"
 FAILED=0
 MODULE_ARGS=""
+SING_BOX_BIN="${SING_BOX_BIN:-/usr/bin/sing-box}"
 
 cleanup() {
 	rm -rf "$TEST_DIR"
@@ -31,15 +33,15 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-for command in ucode jq; do
+for command in ucode jq openssl; do
 	if ! command -v "$command" >/dev/null 2>&1; then
 		echo "Required command not found: $command" >&2
 		exit 1
 	fi
 done
 
-if [ ! -x /usr/bin/sing-box ]; then
-	echo "Bundled /usr/bin/sing-box is not executable." >&2
+if [ ! -x "$SING_BOX_BIN" ]; then
+	echo "sing-box binary is not executable: $SING_BOX_BIN" >&2
 	exit 1
 fi
 
@@ -56,8 +58,13 @@ sed -i \
 	"$HP_DIR/scripts/homeproxy_plus.uc"
 sed -i "s|/etc/homeproxy_plus/lib/singbox-versions.json|$HP_DIR/lib/singbox-versions.json|g" \
 	"$HP_DIR/lib/singbox_compat.uc"
+sed -i "s|/usr/bin/sing-box|$SING_BOX_BIN|g" \
+	"$HP_DIR/lib/singbox_compat.uc" \
+	"$HP_DIR/lib/config_validate.uc"
 sed -i "s|const uci = cursor();|const uci = cursor('$UCI_DIR');|" \
 	"$HP_DIR/lib/config_client.uc"
+sed -i "s|const uci = cursor();|const uci = cursor('$UCI_DIR');|" \
+	"$HP_DIR/lib/config_server.uc"
 
 # Only the two synthetic IPv4 addresses in the bypass case are needed when
 # the OpenWrt validate_data utility is not installed.
@@ -373,6 +380,38 @@ config dns_server 'route_dns'
 	option server '8.8.8.8'
 	option outbound 'testnode_route_two'
 
+config dns_server 'tcpdns'
+	option enabled '1'
+	option type 'tcp'
+	option server '8.8.8.8'
+	option server_port '53'
+	option outbound 'direct-out'
+
+config dns_server 'tlsdns'
+	option enabled '1'
+	option type 'tls'
+	option server 'dns.google'
+	option tls_sni 'dns.google'
+	option address_resolver 'default-dns'
+	option outbound 'direct-out'
+
+config dns_server 'h3dns'
+	option enabled '1'
+	option type 'h3'
+	option server 'dns.google'
+	option path '/dns-query'
+	option tls_sni 'dns.google'
+	option address_resolver 'default-dns'
+	option outbound 'direct-out'
+
+config dns_server 'quicdns'
+	option enabled '1'
+	option type 'quic'
+	option server 'dns.adguard-dns.com'
+	option tls_sni 'dns.adguard-dns.com'
+	option address_resolver 'default-dns'
+	option outbound 'direct-out'
+
 config routing_node 'testurltest'
 	option label 'Matrix Test URLTest'
 	option enabled '1'
@@ -403,6 +442,25 @@ config routing_rule 'rr-options'
 	option action 'route-options'
 	option udp_connect '1'
 	option udp_timeout '300'
+
+config routing_rule 'rr-reject'
+	option label 'Reject route'
+	option enabled '1'
+	list domain_suffix 'reject.example'
+	option action 'reject'
+	option reject_method 'default'
+	option reject_no_drop '1'
+
+config routing_rule 'rr-resolve'
+	option label 'Resolve route'
+	option enabled '1'
+	list domain_suffix 'resolve.example'
+	option action 'resolve'
+	option resolve_server 'tcpdns'
+	option resolve_strategy 'prefer_ipv4'
+	option resolve_disable_cache '1'
+	option resolve_rewrite_ttl '60'
+	option resolve_client_subnet '198.51.100.0/24'
 
 config routing_rule 'rr-disabled'
 	option label 'Disabled route'
@@ -476,9 +534,298 @@ EOF
 EOF
 }
 
+write_standard_mode_case() {
+	routing_mode="$1"
+	proxy_mode="$2"
+	write_common_sections
+	cat >> "$UCI_CONFIG" <<EOF
+
+config homeproxy_plus 'config'
+	option main_node 'testnode'
+	option main_udp_node 'same'
+	option dns_server '8.8.8.8'
+	option china_dns_server '223.5.5.5'
+	option routing_mode '$routing_mode'
+	option routing_port 'common'
+	option proxy_mode '$proxy_mode'
+	option ipv6_support '1'
+	option log_level 'warn'
+EOF
+}
+
+write_node_protocol_case() {
+	node_type="$1"
+	write_standard_mode_case 'global' 'redirect_tproxy'
+	cat >> "$UCI_CONFIG" <<'EOF'
+
+config node 'matrixnode'
+	option label 'Matrix Protocol Node'
+EOF
+	if [ "$node_type" != 'direct' ]; then
+		cat >> "$UCI_CONFIG" <<'EOF'
+	option address '192.0.2.2'
+	option port '443'
+EOF
+	fi
+	case "$node_type" in
+	anytls|http|hysteria2|shadowsocks|shadowtls|socks|ssh|trojan|tuic)
+		cat >> "$UCI_CONFIG" <<'EOF'
+	option password 'matrix-password'
+EOF
+		;;
+	esac
+	case "$node_type" in
+	http|socks|ssh)
+		cat >> "$UCI_CONFIG" <<'EOF'
+	option username 'matrix-user'
+EOF
+		;;
+	esac
+	uci_suffix=
+	case "$node_type" in
+	direct)
+		uci_suffix="
+	option type 'direct'"
+		;;
+	anytls)
+		uci_suffix="
+	option type 'anytls'"
+		;;
+	http)
+		uci_suffix="
+	option type 'http'"
+		;;
+	hysteria)
+		uci_suffix="
+	option type 'hysteria'
+	option hysteria_auth_type 'string'
+	option hysteria_auth_payload 'matrix-auth'
+	option hysteria_obfs_password 'matrix-obfs'
+	option hysteria_up_mbps '100'
+	option hysteria_down_mbps '100'"
+		;;
+	hysteria2)
+		uci_suffix="
+	option type 'hysteria2'
+	option hysteria_obfs_type 'salamander'
+	option hysteria_obfs_password 'matrix-obfs'
+	option hysteria_up_mbps '100'
+	option hysteria_down_mbps '100'"
+		;;
+	shadowsocks)
+		uci_suffix="
+	option type 'shadowsocks'
+	option shadowsocks_encrypt_method 'aes-128-gcm'"
+		;;
+	shadowtls)
+		uci_suffix="
+	option type 'shadowtls'
+	option shadowtls_version '3'"
+		;;
+	socks)
+		uci_suffix="
+	option type 'socks'
+	option socks_version '5'"
+		;;
+	ssh)
+		uci_suffix="
+	option type 'ssh'"
+		;;
+	trojan)
+		uci_suffix="
+	option type 'trojan'"
+		;;
+	tuic)
+		uci_suffix="
+	option type 'tuic'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option tuic_congestion_control 'cubic'
+	option tuic_udp_relay_mode 'native'"
+		;;
+	wireguard)
+		uci_suffix="
+	option type 'wireguard'
+	list wireguard_local_address '10.0.0.2/32'
+	option wireguard_private_key 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+	option wireguard_peer_public_key 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+	option wireguard_reserved '0,0,0'"
+		;;
+	vless)
+		uci_suffix="
+	option type 'vless'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option vless_flow 'xtls-rprx-vision'
+	option packet_encoding 'xudp'"
+		;;
+	vmess)
+		uci_suffix="
+	option type 'vmess'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option vmess_encrypt 'auto'
+	option packet_encoding 'xudp'"
+		;;
+	*)
+		echo "Unknown node protocol: $node_type" >&2
+		exit 1
+		;;
+	esac
+	printf '%s\n' "$uci_suffix" >> "$UCI_CONFIG"
+	case "$node_type" in
+	anytls|http|hysteria|hysteria2|shadowtls|trojan|tuic|vless|vmess)
+		cat >> "$UCI_CONFIG" <<'EOF'
+	option tls '1'
+	option tls_sni 'example.com'
+	option tls_insecure '1'
+EOF
+		;;
+	esac
+	sed -i "s/option main_node 'testnode'/option main_node 'matrixnode'/" "$UCI_CONFIG"
+}
+
+write_custom_mode_case() {
+	proxy_mode="$1"
+	write_custom_base
+	sed -i "s/option proxy_mode 'redirect_tproxy'/option proxy_mode '$proxy_mode'/" \
+		"$UCI_CONFIG"
+	cat >> "$UCI_CONFIG" <<'EOF'
+
+config homeproxy_plus 'routing'
+	option default_outbound 'direct-out'
+	option default_outbound_dns 'default-dns'
+EOF
+}
+
+write_server_protocol_case() {
+	write_common_sections
+	cat >> "$UCI_CONFIG" <<EOF
+
+config server 'anytls-server'
+	option enabled '1'
+	option type 'anytls'
+	option port '7001'
+	option password 'matrix-password'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'http-server'
+	option enabled '1'
+	option type 'http'
+	option port '7002'
+	option username 'matrix-user'
+	option password 'matrix-password'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'hysteria-server'
+	option enabled '1'
+	option type 'hysteria'
+	option port '7003'
+	option hysteria_auth_type 'string'
+	option hysteria_auth_payload 'matrix-auth'
+	option hysteria_obfs_password 'matrix-obfs'
+	option hysteria_up_mbps '100'
+	option hysteria_down_mbps '100'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'hysteria2-server'
+	option enabled '1'
+	option type 'hysteria2'
+	option port '7004'
+	option password 'matrix-password'
+	option hysteria_obfs_type 'salamander'
+	option hysteria_obfs_password 'matrix-obfs'
+	option hysteria_up_mbps '100'
+	option hysteria_down_mbps '100'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'naive-server'
+	option enabled '1'
+	option type 'naive'
+	option port '7005'
+	option username 'matrix-user'
+	option password 'matrix-password'
+	option network 'tcp'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'mixed-server'
+	option enabled '1'
+	option type 'mixed'
+	option port '7006'
+	option username 'matrix-user'
+	option password 'matrix-password'
+
+config server 'shadowsocks-server'
+	option enabled '1'
+	option type 'shadowsocks'
+	option port '7007'
+	option shadowsocks_encrypt_method 'aes-128-gcm'
+	option password 'matrix-password'
+
+config server 'socks-server'
+	option enabled '1'
+	option type 'socks'
+	option port '7008'
+	option username 'matrix-user'
+	option password 'matrix-password'
+
+config server 'trojan-server'
+	option enabled '1'
+	option type 'trojan'
+	option port '7009'
+	option password 'matrix-password'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'tuic-server'
+	option enabled '1'
+	option type 'tuic'
+	option port '7010'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option password 'matrix-password'
+	option tuic_congestion_control 'cubic'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'vless-server'
+	option enabled '1'
+	option type 'vless'
+	option port '7011'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option vless_flow 'xtls-rprx-vision'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+
+config server 'vmess-server'
+	option enabled '1'
+	option type 'vmess'
+	option port '7012'
+	option uuid '11111111-1111-4111-8111-111111111111'
+	option vmess_alterid '0'
+	option tls '1'
+	option tls_cert_path '$TEST_DIR/server.crt'
+	option tls_key_path '$TEST_DIR/server.key'
+EOF
+}
+
 run_generator() {
 	HP_CLIENT_CONFIG_OUTPUT="$TEST_DIR/$1.json" \
 		ucode -L "$HP_DIR/scripts" $MODULE_ARGS -S "$GENERATOR" 2>&1
+}
+
+run_server_generator() {
+	HP_SERVER_CONFIG_OUTPUT="$TEST_DIR/$1.json" \
+		ucode -L "$HP_DIR/scripts" $MODULE_ARGS -S "$SERVER_GENERATOR" 2>&1
 }
 
 pass() {
@@ -510,7 +857,7 @@ expect_ok() {
 		fail "$name: generator produced no JSON file"
 		return
 	fi
-	if ! /usr/bin/sing-box check --config "$TEST_DIR/$name.json"; then
+	if ! "$SING_BOX_BIN" check --config "$TEST_DIR/$name.json"; then
 		fail "$name: sing-box rejected the generated configuration"
 		return
 	fi
@@ -525,6 +872,32 @@ expect_ok() {
 			return
 		fi
 	done
+	pass "$name"
+}
+
+expect_server_ok() {
+	name="$1"
+	echo "== Server case: $name =="
+	if output="$(run_server_generator "$name")"; then
+		rc=0
+	else
+		rc=$?
+	fi
+	if [ -n "$output" ]; then
+		echo "$output" | sed 's/^/    /'
+	fi
+	if [ $rc -ne 0 ]; then
+		fail "$name: server generator exited with $rc"
+		return
+	fi
+	if [ ! -s "$TEST_DIR/$name.json" ]; then
+		fail "$name: server generator produced no JSON file"
+		return
+	fi
+	if ! "$SING_BOX_BIN" check --config "$TEST_DIR/$name.json"; then
+		fail "$name: sing-box rejected the generated server configuration"
+		return
+	fi
 	pass "$name"
 }
 
@@ -554,6 +927,25 @@ expect_fail() {
 write_bypass_case
 expect_ok "bypass-full"
 
+for routing_mode in gfwlist bypass_mainland_china proxy_mainland_china global; do
+	for proxy_mode in redirect redirect_tproxy redirect_tun tun; do
+		write_standard_mode_case "$routing_mode" "$proxy_mode"
+		expect_ok "routing-$routing_mode-proxy-$proxy_mode"
+	done
+done
+
+for proxy_mode in redirect redirect_tproxy redirect_tun tun; do
+	write_custom_mode_case "$proxy_mode"
+	expect_ok "routing-custom-proxy-$proxy_mode"
+done
+
+for node_type in \
+	direct anytls http hysteria hysteria2 shadowsocks shadowtls socks ssh \
+	trojan tuic wireguard vless vmess; do
+	write_node_protocol_case "$node_type"
+	expect_ok "node-$node_type"
+done
+
 write_custom_full_case
 expect_ok "custom-full" \
 	"was converted to a query_type match" \
@@ -565,6 +957,12 @@ if ! jq -e '
 	(any(.dns.servers[]; .tag == "cfg-route_dns-dns" and .detour == "cfg-testnode_route_two-out")) and
 	(any(.outbounds[]; .tag == "cfg-testnode_route_two-out" and .detour == "cfg-testnode_route_one-out")) and
 	(any(.outbounds[]; .tag == "cfg-testurltest-out" and .outbounds == ["cfg-testnode-out"])) and
+	([.dns.servers[].type] | sort ==
+		(["h3", "https", "local", "quic", "tcp", "tls", "udp", "udp", "udp"] | sort)) and
+	(any(.route.rules[]; .action == "reject" and .method == "default" and .no_drop == true)) and
+	(any(.route.rules[]; .action == "resolve" and .server == "cfg-tcpdns-dns" and
+		.strategy == "prefer_ipv4" and .disable_cache == true and .rewrite_ttl == 60 and
+		.client_subnet == "198.51.100.0/24")) and
 	([.outbounds[] | select(.tag == "cfg-testnode_route_one-out" or .tag == "cfg-testnode-out") |
 		del(.tag)] | length == 2 and .[0] == .[1])
 ' "$TEST_DIR/custom-full.json" >/dev/null; then
@@ -654,6 +1052,20 @@ config dns_rule 'dr-bad-combo'
 	list query_type 'A'
 EOF
 expect_fail "negative-strategy-query-type" "cannot be combined with an explicit query_type"
+
+openssl req -x509 -newkey rsa:2048 -nodes \
+	-keyout "$TEST_DIR/server.key" \
+	-out "$TEST_DIR/server.crt" \
+	-subj '/CN=localhost' -days 1 >/dev/null 2>&1
+write_server_protocol_case
+expect_server_ok "server-protocols"
+if [ -s "$TEST_DIR/server-protocols.json" ] &&
+   ! jq -e '([.inbounds[].type] | sort) ==
+	(["anytls", "http", "hysteria", "hysteria2", "mixed", "naive",
+	  "shadowsocks", "socks", "trojan", "tuic", "vless", "vmess"] | sort)' \
+		"$TEST_DIR/server-protocols.json" >/dev/null; then
+	fail "server-protocols: not all page protocol types were generated"
+fi
 
 if [ $FAILED -gt 0 ]; then
 	echo "$FAILED case(s) failed; test data was isolated from the real UCI configuration." >&2

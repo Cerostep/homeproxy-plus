@@ -188,7 +188,9 @@ grep -q 'export function writeValidatedConfig' \
 	"$ROOT/root/etc/homeproxy_plus/lib/config_validate.uc"
 grep -q 'writeValidatedConfig(config, config_path)' \
 	"$ROOT/root/etc/homeproxy_plus/lib/config_client.uc"
-grep -q 'writeValidatedConfig(config, RUN_DIR' \
+grep -q 'writeValidatedConfig(config, config_path)' \
+	"$ROOT/root/etc/homeproxy_plus/lib/config_server.uc"
+grep -Fq "getenv('HP_SERVER_CONFIG_OUTPUT')" \
 	"$ROOT/root/etc/homeproxy_plus/lib/config_server.uc"
 grep -Fq "getenv('HP_CLIENT_CONFIG_OUTPUT')" \
 	"$ROOT/root/etc/homeproxy_plus/lib/config_client.uc"
@@ -305,7 +307,7 @@ if grep -q "Edit nodes" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/
 fi
 grep -q 'unknown_tags' "$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
 grep -q "'with_naive_outbound'" "$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
-jq -e '.minimum == "1.14.0" and .current == "1.14.4" and (.supported_versions | length == 2)' \
+jq -e '.minimum == "1.14.0" and .current == "1.14.9" and (.supported_versions | length == 3)' \
 	"$ROOT/root/etc/homeproxy_plus/lib/singbox-versions.json" >/dev/null
 jq -r '.supported_versions[]' "$ROOT/root/etc/homeproxy_plus/lib/singbox-versions.json" |
 	while IFS= read -r version; do

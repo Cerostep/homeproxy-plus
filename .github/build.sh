@@ -111,7 +111,6 @@ default_postinst || exit $?
 
 	echo -e '#!/bin/sh
 export PKG_UPGRADE=1
-#!/bin/sh
 [ "${IPKG_NO_SCRIPT}" = "1" ] && exit 0
 [ -s ${IPKG_INSTROOT}/lib/functions.sh ] || exit 0
 . ${IPKG_INSTROOT}/lib/functions.sh
@@ -129,11 +128,23 @@ default_postinst || exit $?
 }' > "$TEMP_DIR/post-upgrade"
 
 	echo -e '#!/bin/sh
+[ "${IPKG_NO_SCRIPT}" = "1" ] && exit 0
 [ -s ${IPKG_INSTROOT}/lib/functions.sh ] || exit 0
 . ${IPKG_INSTROOT}/lib/functions.sh
 export root="${IPKG_INSTROOT}"
 export pkgname="'"$PKG_NAME"'"
 default_prerm' > "$TEMP_DIR/pre-deinstall"
+
+	cat > "$TEMP_DIR/post-deinstall" <<'EOF'
+#!/bin/sh
+
+[ "${IPKG_NO_SCRIPT}" = "1" ] && exit 0
+[ -n "${IPKG_INSTROOT}" ] && exit 0
+
+rm -rf /var/run/homeproxy_plus
+
+exit 0
+EOF
 
 	APK_SIGN_ARGS=()
 	if [ -n "${APK_SIGN_KEY:-}" ]; then
@@ -157,6 +168,7 @@ default_prerm' > "$TEMP_DIR/pre-deinstall"
 		--script "post-install:$TEMP_DIR/post-install" \
 		--script "post-upgrade:$TEMP_DIR/post-upgrade" \
 		--script "pre-deinstall:$TEMP_DIR/pre-deinstall" \
+		--script "post-deinstall:$TEMP_DIR/post-deinstall" \
 		--info "depends:libc ca-bundle curl kmod-inet-diag kmod-tun firewall4 kmod-nft-queue kmod-nft-tproxy ucode-mod-digest" \
 		--files "$TEMP_PKG_DIR" \
 		--output "$TEMP_DIR/${PKG_NAME}_${PKG_VERSION}.apk"
@@ -224,16 +236,12 @@ EOF
 # Avoid modifying the host filesystem during offline operations
 [ -n "${IPKG_INSTROOT}" ] && exit 0
 
-# Remove HomeProxy-Plus configuration
-rm -f /etc/config/homeproxy_plus
-rm -rf /etc/homeproxy_plus
+# opkg invokes the removed package's postrm with "upgrade" before installing
+# the replacement. Preserve conffiles and runtime resources in that case.
+[ "${1:-}" = "upgrade" ] && exit 0
 
 # Remove runtime data
 rm -rf /var/run/homeproxy_plus
-rm -rf /etc/init.d/homeproxy_plus
-
-# Remove HomeProxy-Plus static resources
-rm -rf /www/luci-static/resources/homeproxy_plus
 
 exit 0
 EOF

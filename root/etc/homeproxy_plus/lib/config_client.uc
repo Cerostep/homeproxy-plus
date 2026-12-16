@@ -263,7 +263,7 @@ function generate_outbound(node) {
 		hop_interval: strToTime(node.hysteria_hop_interval),
 		up_mbps: strToInt(node.hysteria_up_mbps),
 		down_mbps: strToInt(node.hysteria_down_mbps),
-		obfs: node.hysteria_obfs_type ? {
+		obfs: (node.type === 'hysteria2' && node.hysteria_obfs_type) ? {
 			type: node.hysteria_obfs_type,
 			password: node.hysteria_obfs_password
 		} : node.hysteria_obfs_password,
@@ -1030,7 +1030,21 @@ if (!isEmpty(main_node)) {
 			tls_fragment: strToBool(cfg.tls_fragment),
 			tls_fragment_fallback_delay: !isEmpty(cfg.tls_fragment_fallback_delay) ?
 				`${cfg.tls_fragment_fallback_delay}ms` : null,
-			tls_record_fragment: strToBool(cfg.tls_record_fragment)
+			tls_record_fragment: strToBool(cfg.tls_record_fragment),
+			server: (cfg.action === 'resolve') ?
+				get_resolver(cfg.resolve_server) : null,
+			strategy: (cfg.action === 'resolve') ?
+				cfg.resolve_strategy : null,
+			disable_cache: (cfg.action === 'resolve') ?
+				strToBool(cfg.resolve_disable_cache) : null,
+			rewrite_ttl: (cfg.action === 'resolve') ?
+				strToInt(cfg.resolve_rewrite_ttl) : null,
+			client_subnet: (cfg.action === 'resolve') ?
+				cfg.resolve_client_subnet : null,
+			method: (cfg.action === 'reject') ?
+				cfg.reject_method : null,
+			no_drop: (cfg.action === 'reject') ?
+				strToBool(cfg.reject_no_drop) : null
 		});
 	});
 

@@ -48,6 +48,7 @@ test -s "$3/usr/bin/sing-box"
 sed -i 's/^Installed-Size: .*/Installed-Size: 1234/' "$control"
 cp "$control" "$FIXTURE_DIR/ipk-control"
 cp "$3/CONTROL/postinst-pkg" "$FIXTURE_DIR/ipk-postinst-pkg"
+cp "$3/CONTROL/postrm" "$FIXTURE_DIR/ipk-postrm"
 touch "$4/${name}_${version}_${arch}.ipk"
 EOF
 cat > "$TEST_DIR/bin/apk" <<'EOF'
@@ -73,6 +74,8 @@ while [ "$#" -gt 0 ]; do
 			case "$2" in
 				post-install:*) cp "${2#post-install:}" "$FIXTURE_DIR/apk-post-install" ;;
 				post-upgrade:*) cp "${2#post-upgrade:}" "$FIXTURE_DIR/apk-post-upgrade" ;;
+				pre-deinstall:*) cp "${2#pre-deinstall:}" "$FIXTURE_DIR/apk-pre-deinstall" ;;
+				post-deinstall:*) cp "${2#post-deinstall:}" "$FIXTURE_DIR/apk-post-deinstall" ;;
 			esac
 			shift 2 ;;
 		*) shift 2 ;;
@@ -82,6 +85,13 @@ test "$name" = 'luci-app-homeproxy-plus'
 test "$arch" = 'x86_64'
 test -n "$version"
 test -s "$files/usr/bin/sing-box"
+test -s "$files/lib/apk/packages/luci-app-homeproxy-plus.list"
+grep -Fxq '/etc/config/homeproxy_plus' \
+	"$files/lib/apk/packages/luci-app-homeproxy-plus.conffiles"
+grep -Fxq '/etc/homeproxy_plus/certs/' \
+	"$files/lib/upgrade/keep.d/luci-app-homeproxy-plus"
+grep -Fxq '/etc/homeproxy_plus/ruleset/' \
+	"$files/lib/upgrade/keep.d/luci-app-homeproxy-plus"
 if [ -n "${EXPECT_APK_SIGN_KEY:-}" ]; then
 	test "$sign_key" = "$EXPECT_APK_SIGN_KEY"
 fi
@@ -160,6 +170,40 @@ for script in ipk-postinst-pkg apk-post-install apk-post-upgrade; do
 		exit 1
 	fi
 done
+
+sed \
+	-e 's@/etc/config/homeproxy_plus@'"$TEST_DIR"'/homeproxy_plus@g' \
+	-e 's@/etc/homeproxy_plus@'"$TEST_DIR"'/runtime-homeproxy_plus@g' \
+	-e 's@/var/run/homeproxy_plus@'"$TEST_DIR"'/run-homeproxy_plus@g' \
+	-e 's@/www/luci-static/resources/homeproxy_plus@'"$TEST_DIR"'/www-homeproxy_plus@g' \
+	-e 's@/etc/init.d/homeproxy_plus@'"$TEST_DIR"'/init-homeproxy_plus@g' \
+	-e 's@/www/luci-static/resources/homeproxy_plus@'"$TEST_DIR"'/web-homeproxy_plus@g' \
+	"$TEST_DIR/ipk-postrm" > "$TEST_DIR/ipk-postrm.test"
+mkdir -p "$TEST_DIR/runtime-homeproxy_plus" "$TEST_DIR/run-homeproxy_plus" \
+	"$TEST_DIR/www-homeproxy_plus"
+touch "$TEST_DIR/homeproxy_plus" "$TEST_DIR/init-homeproxy_plus"
+IPKG_INSTROOT= sh "$TEST_DIR/ipk-postrm.test" upgrade
+test -e "$TEST_DIR/homeproxy_plus"
+test -e "$TEST_DIR/runtime-homeproxy_plus"
+test -e "$TEST_DIR/run-homeproxy_plus"
+test -e "$TEST_DIR/init-homeproxy_plus"
+test -e "$TEST_DIR/www-homeproxy_plus"
+IPKG_INSTROOT= sh "$TEST_DIR/ipk-postrm.test"
+test -e "$TEST_DIR/homeproxy_plus"
+test -e "$TEST_DIR/runtime-homeproxy_plus"
+test ! -e "$TEST_DIR/run-homeproxy_plus"
+test -e "$TEST_DIR/init-homeproxy_plus"
+test -e "$TEST_DIR/www-homeproxy_plus"
+
+sed \
+	-e 's@/var/run/homeproxy_plus@'"$TEST_DIR"'/apk-run-homeproxy_plus@g' \
+	"$TEST_DIR/apk-post-deinstall" > "$TEST_DIR/apk-post-deinstall.test"
+mkdir -p "$TEST_DIR/apk-run-homeproxy_plus"
+IPKG_INSTROOT= sh "$TEST_DIR/apk-post-deinstall.test"
+test ! -e "$TEST_DIR/apk-run-homeproxy_plus"
+mkdir -p "$TEST_DIR/apk-run-homeproxy_plus"
+IPKG_INSTROOT="$TEST_DIR/offline" sh "$TEST_DIR/apk-post-deinstall.test"
+test -e "$TEST_DIR/apk-run-homeproxy_plus"
 
 for script in apk-post-install apk-post-upgrade; do
 	: > "$TEST_DIR/calls"

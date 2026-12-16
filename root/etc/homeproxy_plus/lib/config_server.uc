@@ -61,7 +61,7 @@ uci.foreach(uciconfig, uciserver, (cfg) => {
 		/* Hysteria */
 		up_mbps: strToInt(cfg.hysteria_up_mbps),
 		down_mbps: strToInt(cfg.hysteria_down_mbps),
-		obfs: cfg.hysteria_obfs_type ? {
+		obfs: (cfg.type === 'hysteria2' && cfg.hysteria_obfs_type) ? {
 			type: cfg.hysteria_obfs_type,
 			password: cfg.hysteria_obfs_password
 		} : cfg.hysteria_obfs_password,
@@ -181,5 +181,7 @@ if (length(config.inbounds) === 0)
 	exit(1);
 
 system('mkdir -p ' + RUN_DIR);
-if (!writeValidatedConfig(config, RUN_DIR + '/sing-box-s.json.new'))
+const config_path = getenv('HP_SERVER_CONFIG_OUTPUT') ||
+	RUN_DIR + '/sing-box-s.json.new';
+if (!writeValidatedConfig(config, config_path))
 	exit(1);

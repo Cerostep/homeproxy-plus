@@ -3161,3 +3161,59 @@ msgstr ""
 #: htdocs/luci-static/resources/homeproxy_plus.js:328
 msgid "valid uuid"
 msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:613
+msgid "Insecure concurrency"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:614
+msgid ""
+"Number of concurrent tunnel connections. Multiple connections make "
+"NaiveProxy traffic easier to detect and should be avoided."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:620
+msgid "Extra headers"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:621
+msgid ""
+"Additional HTTP request headers, one per line in <code>Name: value</code> "
+"format. Headers may contain sensitive information."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:634
+msgid "Stream receive window"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:635
+msgid ""
+"Flow control window. A byte count or value such as <code>128 MB</code> is "
+"accepted."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:640
+msgid "Use QUIC"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:641
+msgid "Use QUIC instead of HTTP/2."
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:645
+msgid "QUIC congestion control"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:648
+msgid "BBRv2"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:654
+msgid "QUIC session receive window"
+msgstr ""
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:655
+msgid ""
+"Initial QUIC session receive window. A byte count or value such as <code>15 "
+"MB</code> is accepted."
+msgstr ""

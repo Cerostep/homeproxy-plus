@@ -12,6 +12,9 @@ import { connect } from 'ubus';
 import { cursor } from 'uci';
 
 import {
+	getSingBoxFeatures, supportsSingBoxCapability
+} from './singbox_compat.uc';
+import {
 	isEmpty, parseURL, shellQuote, strToBool, strToInt, strToTime,
 	validation, HP_DIR, RUN_DIR
 } from '../scripts/homeproxy_plus.uc';
@@ -19,7 +22,7 @@ import { writeValidatedConfig } from './config_validate.uc';
 
 const ubus = connect();
 
-/* const features = ubus.call('luci.homeproxy_plus', 'singbox_get_features') || {}; */
+const sing_box_features = getSingBoxFeatures();
 
 /* UCI config start */
 const uci = cursor();
@@ -175,6 +178,37 @@ function parse_dnsquery(strquery) {
 
 }
 
+function parse_receive_window(value) {
+	if (isEmpty(value))
+		return null;
+
+	return match(value, /^[0-9]+$/) ? int(value) : value;
+}
+
+function parse_extra_headers(headers) {
+	if (isEmpty(headers))
+		return null;
+
+	const values = type(headers) === 'array' ? headers : [headers];
+	const result = {};
+	for (let header in values) {
+		const separator = index(header, ':');
+		const name = separator > 0 ? trim(substr(header, 0, separator)) : null;
+		const value = separator > 0 ? trim(substr(header, separator + 1)) : null;
+		if (!name || !value)
+			die('NaiveProxy extra headers must use the "Name: value" format.');
+
+		if (!(name in result))
+			result[name] = value;
+		else if (type(result[name]) === 'array')
+			push(result[name], value);
+		else
+			result[name] = [result[name], value];
+	}
+
+	return result;
+}
+
 /* The legacy DNS rule action 'strategy' is rejected by sing-box 1.14+
  * whenever the DNS configuration also uses new rule items (query_type,
  * ip_version, evaluate, match_response). Convert it to a query_type match
@@ -237,6 +271,13 @@ function generate_outbound(node) {
 	if (type(node) !== 'object' || isEmpty(node))
 		return null;
 
+	if (node.type === 'naive') {
+		if (!supportsSingBoxCapability(sing_box_features, 'with_naive_outbound'))
+			die(`Node '${node.label || node['.name']}': the installed sing-box build does not support NaiveProxy outbound.`);
+		if (node.tls_insecure === '1')
+			die(`Node '${node.label || node['.name']}': allow insecure is not supported by the sing-box NaiveProxy outbound.`);
+	}
+
 	const outbound = {
 		type: node.type,
 		tag: 'cfg-' + node['.name'] + '-out',
@@ -259,6 +300,17 @@ function generate_outbound(node) {
 		idle_session_check_interval: strToTime(node.anytls_idle_session_check_interval),
 		idle_session_timeout: strToTime(node.anytls_idle_session_timeout),
 		min_idle_session: strToInt(node.anytls_min_idle_session),
+		/* NaiveProxy */
+		insecure_concurrency: (node.type === 'naive') ?
+			strToInt(node.naive_insecure_concurrency) : null,
+		extra_headers: (node.type === 'naive') ? parse_extra_headers(node.naive_extra_headers) : null,
+		stream_receive_window: (node.type === 'naive') ?
+			parse_receive_window(node.naive_stream_receive_window) : null,
+		quic: (node.type === 'naive') ? strToBool(node.naive_quic) : null,
+		quic_congestion_control: (node.type === 'naive' && node.naive_quic === '1') ?
+			node.naive_quic_congestion_control : null,
+		quic_session_receive_window: (node.type === 'naive' && node.naive_quic === '1') ?
+			parse_receive_window(node.naive_quic_session_receive_window) : null,
 		/* Hysteria (2) */
 		hop_interval: strToTime(node.hysteria_hop_interval),
 		up_mbps: strToInt(node.hysteria_up_mbps),
@@ -312,25 +364,25 @@ function generate_outbound(node) {
 				down_mbps: strToInt(node.multiplex_brutal_down)
 			} : null
 		} : null,
-		tls: (node.tls === '1') ? {
+		tls: (node.tls === '1' || node.type === 'naive') ? {
 			enabled: true,
 			server_name: node.tls_sni,
-			insecure: strToBool(node.tls_insecure),
-			alpn: node.tls_alpn,
-			min_version: node.tls_min_version,
-			max_version: node.tls_max_version,
-			cipher_suites: node.tls_cipher_suites,
+			insecure: node.type !== 'naive' ? strToBool(node.tls_insecure) : null,
+			alpn: node.type !== 'naive' ? node.tls_alpn : null,
+			min_version: node.type !== 'naive' ? node.tls_min_version : null,
+			max_version: node.type !== 'naive' ? node.tls_max_version : null,
+			cipher_suites: node.type !== 'naive' ? node.tls_cipher_suites : null,
 			certificate_path: node.tls_cert_path,
 			ech: (node.tls_ech === '1') ? {
 				enabled: true,
 				config: node.tls_ech_config,
 				config_path: node.tls_ech_config_path
 			} : null,
-			utls: !isEmpty(node.tls_utls) ? {
+			utls: node.type !== 'naive' && !isEmpty(node.tls_utls) ? {
 				enabled: true,
 				fingerprint: node.tls_utls
 			} : null,
-			reality: (node.tls_reality === '1') ? {
+			reality: node.type !== 'naive' && node.tls_reality === '1' ? {
 				enabled: true,
 				public_key: node.tls_reality_public_key,
 				short_id: node.tls_reality_short_id

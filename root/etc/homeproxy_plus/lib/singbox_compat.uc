@@ -11,6 +11,7 @@ const CAPABILITY_TAGS = {
 	with_acme: 'with_acme',
 	with_grpc: 'with_grpc',
 	with_gvisor: 'with_gvisor',
+	with_naive_outbound: 'with_naive_outbound',
 	with_quic: 'with_quic',
 	with_utls: 'with_utls',
 	with_wireguard: 'with_wireguard'
@@ -22,7 +23,6 @@ const KNOWN_BUILD_TAGS = [
 	'with_ccm',
 	'with_ocm',
 	'with_cloudflared',
-	'with_naive_outbound',
 	'with_usbip',
 	'with_openvpn',
 	'with_openconnect',

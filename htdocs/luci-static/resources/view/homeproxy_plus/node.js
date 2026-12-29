@@ -15,6 +15,27 @@
 'require homeproxy_plus as hp';
 'require tools.widgets as widgets';
 
+const TLS_PROTOCOL_TYPES = [
+	'anytls',
+	'http',
+	'hysteria',
+	'hysteria2',
+	'shadowtls',
+	'trojan',
+	'tuic',
+	'vless',
+	'vmess'
+];
+
+const TLS_REQUIRED_PROTOCOL_TYPES = [
+	'anytls',
+	'hysteria',
+	'hysteria2',
+	'naive',
+	'shadowtls',
+	'tuic'
+];
+
 const callNodeTcping = rpc.declare({
 	object: 'luci.homeproxy_plus',
 	method: 'node_tcping',
@@ -511,6 +532,8 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 		o.value('hysteria', _('Hysteria'));
 		o.value('hysteria2', _('Hysteria2'));
 	}
+	if (features.with_naive_outbound)
+		o.value('naive', _('NaïveProxy'));
 	o.value('shadowsocks', _('Shadowsocks'));
 	o.value('shadowtls', _('ShadowTLS'));
 	o.value('socks', _('Socks'));
@@ -523,6 +546,15 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.value('vless', _('VLESS'));
 	o.value('vmess', _('VMess'));
 	o.rmempty = false;
+	o.onchange = function(ev, section_id, value) {
+		if (value !== 'naive')
+			return;
+
+		let tls = this.map.findElement(
+			'id', 'cbid.homeproxy_plus.%s.tls'.format(section_id))?.firstElementChild;
+		if (tls && uci.get(data[0], section_id, 'tls') == null)
+			tls.checked = true;
+	};
 
 	o = s.option(form.Value, 'address', _('Address'));
 	o.datatype = 'host';
@@ -536,6 +568,7 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 
 	o = s.option(form.Value, 'username', _('Username'));
 	o.depends('type', 'http');
+	o.depends('type', 'naive');
 	o.depends('type', 'socks');
 	o.depends('type', 'ssh');
 	o.modalonly = true;
@@ -545,6 +578,7 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.depends('type', 'anytls');
 	o.depends('type', 'http');
 	o.depends('type', 'hysteria2');
+	o.depends('type', 'naive');
 	o.depends('type', 'shadowsocks');
 	o.depends('type', 'ssh');
 	o.depends('type', 'trojan');
@@ -603,6 +637,55 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.depends('type', 'anytls');
 	o.modalonly = true;
 	/* AnyTLS config end */
+
+	/* NaiveProxy config start */
+	o = s.option(form.Value, 'naive_insecure_concurrency', _('Insecure concurrency'),
+		_('Number of concurrent tunnel connections. Multiple connections make NaiveProxy traffic easier to detect and should be avoided.'));
+	o.datatype = 'uinteger';
+	o.placeholder = '0';
+	o.depends('type', 'naive');
+	o.modalonly = true;
+
+	o = s.option(form.DynamicList, 'naive_extra_headers', _('Extra headers'),
+		_('Additional HTTP request headers, one per line in <code>Name: value</code> format. Headers may contain sensitive information.'));
+	o.depends('type', 'naive');
+	o.validate = function(section_id, value) {
+		if (section_id && value) {
+			const separator = value.indexOf(':');
+			if (separator <= 0 || !value.slice(separator + 1).trim())
+				return _('Expecting: %s').format(_('Name: value'));
+		}
+
+		return true;
+	};
+	o.modalonly = true;
+
+	o = s.option(form.Value, 'naive_stream_receive_window', _('Stream receive window'),
+		_('Flow control window. A byte count or value such as <code>128 MB</code> is accepted.'));
+	o.placeholder = '128 MB';
+	o.depends('type', 'naive');
+	o.modalonly = true;
+
+	o = s.option(form.Flag, 'naive_quic', _('Use QUIC'),
+		_('Use QUIC instead of HTTP/2.'));
+	o.depends('type', 'naive');
+	o.modalonly = true;
+
+	o = s.option(form.ListValue, 'naive_quic_congestion_control', _('QUIC congestion control'));
+	o.value('', _('Default'));
+	o.value('bbr', _('BBR'));
+	o.value('bbr2', _('BBRv2'));
+	o.value('cubic', _('CUBIC'));
+	o.value('reno', _('New Reno'));
+	o.depends({'type': 'naive', 'naive_quic': '1'});
+	o.modalonly = true;
+
+	o = s.option(form.Value, 'naive_quic_session_receive_window', _('QUIC session receive window'),
+		_('Initial QUIC session receive window. A byte count or value such as <code>15 MB</code> is accepted.'));
+	o.placeholder = '15 MB';
+	o.depends({'type': 'naive', 'naive_quic': '1'});
+	o.modalonly = true;
+	/* NaiveProxy config end */
 
 	/* Hysteria (2) config start */
 	o = s.option(form.DynamicList, 'hysteria_hopping_port', _('Hopping port'));
@@ -1084,17 +1167,25 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.depends('type', 'http');
 	o.depends('type', 'hysteria');
 	o.depends('type', 'hysteria2');
+	o.depends('type', 'naive');
 	o.depends('type', 'shadowtls');
 	o.depends('type', 'trojan');
 	o.depends('type', 'tuic');
 	o.depends('type', 'vless');
 	o.depends('type', 'vmess');
+	o.load = function(section_id) {
+		let value = this.super('load', section_id);
+		if (value == null && uci.get(data[0], section_id, 'type') === 'naive')
+			return '1';
+
+		return value;
+	};
 	o.validate = function(section_id, _value) {
 		if (section_id) {
 			let type = this.map.lookupOption('type', section_id)[0].formvalue(section_id);
 			let tls = this.map.findElement('id', 'cbid.homeproxy_plus.%s.tls'.format(section_id)).firstElementChild;
 
-			if (['anytls', 'hysteria', 'hysteria2', 'shadowtls', 'tuic'].includes(type)) {
+			if (TLS_REQUIRED_PROTOCOL_TYPES.includes(type)) {
 				tls.checked = true;
 				tls.disabled = true;
 			} else {
@@ -1113,14 +1204,16 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 
 	o = s.option(form.DynamicList, 'tls_alpn', _('TLS ALPN'),
 		_('List of supported application level protocols, in order of preference.'));
-	o.depends('tls', '1');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls': '1', 'type': type});
 	o.modalonly = true;
 
 	o = s.option(form.Flag, 'tls_insecure', _('Allow insecure'),
 		_('Allow insecure connection at TLS client.') +
 		'<br/>' +
 		_('This is <strong>DANGEROUS</strong>, your traffic is almost like <strong>PLAIN TEXT</strong>! Use at your own risk!'));
-	o.depends('tls', '1');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls': '1', 'type': type});
 	o.onchange = allowInsecureConfirm;
 	o.modalonly = true;
 
@@ -1129,7 +1222,8 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.value('', _('default'));
 	for (let i of hp.tls_versions)
 		o.value(i);
-	o.depends('tls', '1');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls': '1', 'type': type});
 	o.modalonly = true;
 
 	o = s.option(form.ListValue, 'tls_max_version', _('Maximum TLS version'),
@@ -1137,20 +1231,24 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 	o.value('', _('default'));
 	for (let i of hp.tls_versions)
 		o.value(i);
-	o.depends('tls', '1');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls': '1', 'type': type});
 	o.modalonly = true;
 
 	o = s.option(hp.CBIStaticList, 'tls_cipher_suites', _('Cipher suites'),
 		_('The elliptic curves that will be used in an ECDHE handshake, in preference order. If empty, the default will be used.'));
 	for (let i of hp.tls_cipher_suites)
 		o.value(i);
-	o.depends('tls', '1');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls': '1', 'type': type});
 	o.optional = true;
 	o.modalonly = true;
 
 	o = s.option(form.Flag, 'tls_self_sign', _('Append self-signed certificate'),
 		_('If you have the root certificate, use this option instead of allowing insecure.'));
-	o.depends('tls_insecure', '0');
+	for (let type of TLS_PROTOCOL_TYPES)
+		o.depends({'tls_insecure': '0', 'type': type});
+	o.depends({'tls': '1', 'tls_insecure': '0', 'type': 'naive'});
 	o.modalonly = true;
 
 	o = s.option(form.Value, 'tls_cert_path', _('Certificate path'),
@@ -1254,6 +1352,7 @@ function renderNodeSettings(section, data, features, main_node, routing_mode) {
 
 	o = s.option(form.Flag, 'udp_over_tcp', _('UDP over TCP'),
 		_('Enable the SUoT protocol, requires server support. Conflict with multiplex.'));
+	o.depends('type', 'naive');
 	o.depends('type', 'socks');
 	o.depends({'type': 'shadowsocks', 'multiplex': '0'});
 	o.modalonly = true;

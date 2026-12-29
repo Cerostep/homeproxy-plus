@@ -306,7 +306,12 @@ if grep -q "Edit nodes" "$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/
 	exit 1
 fi
 grep -q 'unknown_tags' "$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
-grep -q "'with_naive_outbound'" "$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
+grep -q "with_naive_outbound: 'with_naive_outbound'" \
+	"$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
+grep -q "features.with_naive_outbound" \
+	"$ROOT/htdocs/luci-static/resources/view/homeproxy_plus/node.js"
+grep -q "extra_headers: (node.type === 'naive')" \
+	"$ROOT/root/etc/homeproxy_plus/lib/config_client.uc"
 jq -e '.minimum == "1.14.0" and .current == "1.14.9" and (.supported_versions | length == 3)' \
 	"$ROOT/root/etc/homeproxy_plus/lib/singbox-versions.json" >/dev/null
 jq -r '.supported_versions[]' "$ROOT/root/etc/homeproxy_plus/lib/singbox-versions.json" |

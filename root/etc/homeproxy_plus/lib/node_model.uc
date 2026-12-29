@@ -48,7 +48,7 @@ export function toNodeModel(config, sourceId) {
 	const options = {};
 	const credentials = {};
 	const baseFields = ['label', 'type', 'address', 'port', 'grouphash', 'enabled'];
-	const credentialField = /(password|private_key|client_key|secret|token|username|uuid|auth_payload|auth_key|mac_key|ech_key)$/i;
+	const credentialField = /(password|private_key|client_key|secret|token|username|uuid|auth_payload|auth_key|mac_key|ech_key|extra_headers)$/i;
 
 	for (let key in keys(config)) {
 		if (key in baseFields)

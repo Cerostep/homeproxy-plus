@@ -568,14 +568,14 @@ EOF
 EOF
 	fi
 	case "$node_type" in
-	anytls|http|hysteria2|shadowsocks|shadowtls|socks|ssh|trojan|tuic)
+	anytls|http|hysteria2|naive|shadowsocks|shadowtls|socks|ssh|trojan|tuic)
 		cat >> "$UCI_CONFIG" <<'EOF'
 	option password 'matrix-password'
 EOF
 		;;
 	esac
 	case "$node_type" in
-	http|socks|ssh)
+	http|naive|socks|ssh)
 		cat >> "$UCI_CONFIG" <<'EOF'
 	option username 'matrix-user'
 EOF
@@ -611,6 +611,19 @@ EOF
 	option hysteria_obfs_password 'matrix-obfs'
 	option hysteria_up_mbps '100'
 	option hysteria_down_mbps '100'"
+		;;
+	naive)
+		uci_suffix="
+	option type 'naive'
+	option naive_insecure_concurrency '2'
+	list naive_extra_headers 'X-Device: Matrix'
+	list naive_extra_headers 'X-Feature: Naive'
+	option naive_stream_receive_window '8 MB'
+	option naive_quic '1'
+	option naive_quic_congestion_control 'bbr'
+	option naive_quic_session_receive_window '16 MB'
+	option udp_over_tcp '1'
+	option udp_over_tcp_version '2'"
 		;;
 	shadowsocks)
 		uci_suffix="
@@ -941,10 +954,40 @@ done
 
 for node_type in \
 	direct anytls http hysteria hysteria2 shadowsocks shadowtls socks ssh \
-	trojan tuic wireguard vless vmess; do
+	naive trojan tuic wireguard vless vmess; do
 	write_node_protocol_case "$node_type"
 	expect_ok "node-$node_type"
 done
+if [ -s "$TEST_DIR/node-naive.json" ] &&
+   ! jq -e '
+	any(.outbounds[];
+		.type == "naive" and
+		.insecure_concurrency == 2 and
+		.extra_headers == {"X-Device": "Matrix", "X-Feature": "Naive"} and
+		.stream_receive_window == "8 MB" and
+		.quic == true and
+		.quic_congestion_control == "bbr" and
+		.quic_session_receive_window == "16 MB" and
+		.udp_over_tcp == {"enabled": true, "version": 2} and
+		.tls.enabled == true and
+		.tls.server_name == null and
+		(.tls | has("insecure") | not) and
+		(.tls | has("alpn") | not))
+   ' "$TEST_DIR/node-naive.json" >/dev/null; then
+	fail "node-naive: NaiveProxy fields were not mapped to the sing-box outbound schema"
+fi
+
+write_node_protocol_case "naive"
+sed -i "/option tls_sni /d; /option tls_insecure /d" "$UCI_CONFIG"
+cat >> "$UCI_CONFIG" <<'EOF'
+	option tls_insecure '1'
+EOF
+expect_fail "negative-naive-insecure" "allow insecure is not supported"
+
+write_node_protocol_case "naive"
+sed -i "s/list naive_extra_headers 'X-Device: Matrix'/list naive_extra_headers 'invalid-header'/" \
+	"$UCI_CONFIG"
+expect_fail "negative-naive-header" 'extra headers must use the "Name: value" format'
 
 write_custom_full_case
 expect_ok "custom-full" \

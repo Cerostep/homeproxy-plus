@@ -3247,3 +3247,63 @@ msgid ""
 msgstr ""
 "指定本地 DNS 重定向或转发的目标端口。<br />"
 "留空则默认使用 53 端口。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:613
+msgid "Insecure concurrency"
+msgstr "不安全并发数"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:614
+msgid ""
+"Number of concurrent tunnel connections. Multiple connections make "
+"NaiveProxy traffic easier to detect and should be avoided."
+msgstr ""
+"并发隧道连接数。多个连接会使 NaiveProxy 流量更易被识别，应避免使用。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:620
+msgid "Extra headers"
+msgstr "额外请求头"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:621
+msgid ""
+"Additional HTTP request headers, one per line in <code>Name: value</code> "
+"format. Headers may contain sensitive information."
+msgstr ""
+"额外发送的 HTTP 请求头，每行使用 <code>Name: value</code> 格式。请求头可能包含敏感信息。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:634
+msgid "Stream receive window"
+msgstr "流接收窗口"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:635
+msgid ""
+"Flow control window. A byte count or value such as <code>128 MB</code> is "
+"accepted."
+msgstr ""
+"流控窗口。可填写字节数或 <code>128 MB</code> 之类的值。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:640
+msgid "Use QUIC"
+msgstr "使用 QUIC"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:641
+msgid "Use QUIC instead of HTTP/2."
+msgstr "使用 QUIC 代替 HTTP/2。"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:645
+msgid "QUIC congestion control"
+msgstr "QUIC 拥塞控制"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:648
+msgid "BBRv2"
+msgstr "BBRv2"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:654
+msgid "QUIC session receive window"
+msgstr "QUIC 会话接收窗口"
+
+#: htdocs/luci-static/resources/view/homeproxy_plus/node.js:655
+msgid ""
+"Initial QUIC session receive window. A byte count or value such as <code>15 "
+"MB</code> is accepted."
+msgstr ""
+"初始 QUIC 会话接收窗口。可填写字节数或 <code>15 MB</code> 之类的值。"

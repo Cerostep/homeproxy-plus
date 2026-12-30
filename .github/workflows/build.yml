@@ -27,6 +27,7 @@ on:
       - reopened
     paths:
       - 'htdocs/**'
+      - 'po/**'
       - 'root/**'
       - '.github/**'
       - 'version'

@@ -158,7 +158,7 @@ homeproxy_network_start() {
 	: >> "$(homeproxy_network_state)"
 	config_load "$CONF"
 	config_get_bool ipv6_support "config" "ipv6_support" "0"
-	config_get dns_port "infra" "dns_port" "5433"
+	config_get dns_port "infra" "dns_port" "5333"
 	mkdir -p "$DNSMASQ_DIR"
 	echo "conf-dir=$DNSMASQ_DIR" > "$DNSMASQ_DIR/../dnsmasq-homeproxy_plus.conf"
 	for dns_file in redirect-dns.conf gfw_list.conf china_list.conf proxy_list.conf; do

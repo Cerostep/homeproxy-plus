@@ -386,7 +386,7 @@ chain homeproxy_plus_redirect {
 
 chain homeproxy_plus_output_redir {
 	type nat hook output priority filter -105; policy accept
-	meta nfproto { {{ (ipv6_support === '1') ? 'ipv4, ipv6' : 'ipv4' }} } meta l4proto tcp jump homeproxy_plus_redirect
+	meta skuid sing-box meta nfproto { {{ (ipv6_support === '1') ? 'ipv4, ipv6' : 'ipv4' }} } meta l4proto tcp jump homeproxy_plus_redirect
 }
 {% endif %}
 
@@ -552,7 +552,7 @@ chain mangle_prerouting {
 }
 
 chain mangle_output {
-	meta nfproto { {{ (ipv6_support === '1') ? 'ipv4, ipv6' : 'ipv4' }} } meta l4proto udp jump homeproxy_plus_mangle_output
+	meta skuid sing-box meta nfproto { {{ (ipv6_support === '1') ? 'ipv4, ipv6' : 'ipv4' }} } meta l4proto udp jump homeproxy_plus_mangle_output
 }
 {% endif %}
 

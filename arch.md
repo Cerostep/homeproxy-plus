@@ -23,7 +23,7 @@ The keywords **MUST**, **MUST NOT**, and **ONLY** are binding and may not be ign
 - MUST preserve OpenWrt / ImmortalWrt conventions for LuCI, UCI, ucode, procd, fw4, and package management. Do not introduce unrelated runtimes, service managers, or persistent databases.
 - MUST maintain HomeProxy-Plus as a standalone package that can, by default, be installed and run alongside the original HomeProxy.
 - MUST keep the Plus namespace independent: the UCI package and device directories use `homeproxy_plus`, and the package name is `luci-app-homeproxy-plus`. Services, LuCI menus, RPCD/ACL, procd instances, logs, temporary files, DNSMasq includes, fw4 includes, nftables resources, routing marks/tables, TUN devices, and resource directories MUST NOT use or clean up identifiers or state belonging to the original HomeProxy.
-- MUST keep first-install network identifiers different from upstream defaults. Default ports are 5430–5433, and the TUN device name is `singtunp0`. If defaults change, update configuration, migration logic, documentation, and coexistence tests together.
+- MUST keep first-install network identifiers different from upstream defaults. Default ports are 5330–5333, and the TUN device name is `singtunp0`. If defaults change, update configuration, migration logic, documentation, and coexistence tests together.
 - MUST restrict upgrade migrations to this application's own `homeproxy_plus` UCI configuration. Do not automatically or manually read, import, delete, or rewrite the original HomeProxy configuration.
 - MUST operate only on resources owned by this application during package upgrades, uninstall, service stop, and error recovery.
 

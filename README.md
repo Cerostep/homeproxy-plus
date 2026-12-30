@@ -143,7 +143,7 @@ against the pinned public-key fingerprint.
    If you select **Custom routing**, configure **Default outbound** in the
    custom routing settings instead.
 4. Click **Save & Apply**. The client starts when a main node is selected.
-   The initial configuration uses ports `5430`-`5433` and the TUN device name
+   The initial configuration uses ports `5330`-`5333` and the TUN device name
    `singtunp0`; do not assign conflicting resources to another service.
 5. On **Client Settings**, check **Service Status**. Then verify connectivity
    from a LAN device. The separate **Service Status** page's connection checks

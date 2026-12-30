@@ -50,6 +50,23 @@ jobs:
           cmake -S usign -B usign/build -DCMAKE_BUILD_TYPE=Release
           cmake --build usign/build --parallel
           sudo install -m0755 usign/build/usign /usr/local/bin/usign
+      - name: Checkout ucode
+        uses: actions/checkout@v6
+        with:
+          repository: ucode-lang/ucode
+          ref: c26214c683b6b1ff3d2b1ec1a37a4796b456d7db
+          path: ucode
+      - name: Build ucode
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake pkg-config libjson-c-dev
+          cmake -S ucode -B "$RUNNER_TEMP/ucode-build" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/ucode-install"
+          cmake --build "$RUNNER_TEMP/ucode-build" --parallel
+          cmake --install "$RUNNER_TEMP/ucode-build"
+          echo "$RUNNER_TEMP/ucode-install/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/ucode-install/lib" >> "$GITHUB_ENV"
       - name: Validate package identity and scripts
         run: sh tests/package_identity.sh
       - name: Test section name mapping

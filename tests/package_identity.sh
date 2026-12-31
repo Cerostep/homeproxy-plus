@@ -48,7 +48,7 @@ grep -q "option table_mark '103'" "$ROOT/root/etc/config/homeproxy_plus"
 test ! -e "$ROOT/root/etc/config/homeproxy"
 test ! -e "$ROOT/root/etc/init.d/homeproxy"
 test ! -e "$ROOT/root/etc/capabilities/homeproxy.json"
-grep -q '/sbin/start-stop-daemon -S -c sing-box -x /usr/bin/curl.*--max-time 3' \
+grep -q '/usr/bin/curl --head.*--max-time 3' \
 	"$ROOT/root/usr/share/rpcd/ucode/luci.homeproxy_plus"
 grep -q 'Depends: libc, ca-bundle, curl,' "$ROOT/.github/build.sh"
 grep -q 'package_version_for_release_tag' "$ROOT/.github/build.sh"
@@ -225,8 +225,8 @@ grep -q 'homeproxy_add_route' "$ROOT/root/etc/homeproxy_plus/scripts/service_net
 grep -q 'network-owned' "$ROOT/root/etc/homeproxy_plus/scripts/service_network.sh"
 grep -q 'homeproxy_firewall_start' "$ROOT/root/etc/init.d/homeproxy_plus"
 grep -q 'homeproxy_firewall_stop' "$ROOT/root/etc/init.d/homeproxy_plus"
-test "$(grep -c 'meta skuid sing-box' \
-	"$ROOT/root/etc/homeproxy_plus/scripts/firewall_post.ut")" -eq 2
+! grep -q 'meta skuid sing-box' \
+	"$ROOT/root/etc/homeproxy_plus/scripts/firewall_post.ut"
 grep -q 'export function getSingBoxFeatures' \
 	"$ROOT/root/etc/homeproxy_plus/lib/singbox_compat.uc"
 grep -q 'features.unknown_tags.map' \

@@ -140,7 +140,7 @@ const methods = {
 				break;
 			}
 
-			return { result: (system(`/sbin/start-stop-daemon -S -c sing-box -x /usr/bin/curl -- --head --location --silent --output /dev/null --connect-timeout 2 --max-time 3 --fail ${shellquote(url)} 2>"/dev/null"`, 3500) === 0) };
+			return { result: (system(`/usr/bin/curl --head --location --silent --output /dev/null --connect-timeout 2 --max-time 3 --fail ${shellquote(url)} 2>"/dev/null"`, 3500) === 0) };
 		}
 	},
 
